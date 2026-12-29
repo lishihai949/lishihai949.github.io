@@ -2,7 +2,7 @@
 
 面向 iPhone / iPad 的网页与 PWA 网络检测工具。无需 IPA、签名、描述文件或自有服务器，用 Safari 打开即可检测，也可以「添加到主屏幕」作为独立 App 外壳运行。
 
-安卓原生版位于：[haige-network-check](https://github.com/lishihai949/haige-network-check)。
+安卓原生版位于：[haige-network-check-android](https://github.com/lishihai949/haige-network-check-android)。
 
 ## 打开与安装 📲
 
