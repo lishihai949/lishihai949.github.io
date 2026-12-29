@@ -19,8 +19,8 @@ jobs:
 
       - name: Download and verify v1.1.0 publish bundle
         run: |
-          curl -fL --retry 3 --retry-delay 2 'https://aka.doubaocdn.com/s/2QTgAZsgnD' -o /tmp/haige-apple-v1.1.0.zip
-          echo '19e797c8af764fa099507ba86ecbbcc35bb8a7166275de92b57af00cdd9fa326  /tmp/haige-apple-v1.1.0.zip' | sha256sum -c -
+          curl -fL --retry 3 --retry-delay 2 'https://aka.doubaocdn.com/s/nYBHesMCY0' -o /tmp/haige-apple-v1.1.0.zip
+          echo 'b4a4817f7fb7c9fc04b1cfe1183e3e25f6823de2df1c882f6bd58a98d041d79e  /tmp/haige-apple-v1.1.0.zip' | sha256sum -c -
           python3 -m zipfile -e /tmp/haige-apple-v1.1.0.zip .
 
       - name: Verify required PWA files
@@ -40,5 +40,6 @@ jobs:
           git add -A
           if ! git diff --cached --quiet; then
             git commit -m "Publish Haige Network Check Apple v1.1.0"
-            git push origin HEAD
+            git pull --rebase origin main
+            git push origin HEAD:main
           fi
