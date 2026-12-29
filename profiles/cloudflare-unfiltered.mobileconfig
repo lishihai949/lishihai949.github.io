@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>PayloadContent</key>
+	<array>
+		<dict>
+			<key>DNSSettings</key>
+			<dict>
+				<key>AllowFailover</key>
+				<true/>
+				<key>DNSProtocol</key>
+				<string>HTTPS</string>
+				<key>ServerAddresses</key>
+				<array>
+					<string>1.1.1.1</string>
+					<string>1.0.0.1</string>
+					<string>2606:4700:4700::1111</string>
+					<string>2606:4700:4700::1001</string>
+				</array>
+				<key>ServerURL</key>
+				<string>https://cloudflare-dns.com/dns-query</string>
+			</dict>
+			<key>PayloadDescription</key>
+			<string>Cloudflare 公共 DNS 无过滤线路，DoH 加密，IPv4/IPv6 双栈。</string>
+			<key>PayloadDisplayName</key>
+			<string>Cloudflare · 无过滤纯净双栈</string>
+			<key>PayloadIdentifier</key>
+			<string>cc.haige.doh.cloudflare.clean.payload</string>
+			<key>PayloadType</key>
+			<string>com.apple.dnsSettings.managed</string>
+			<key>PayloadUUID</key>
+			<string>1103112A-513D-46C0-A614-FE37ECA074F9</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+		</dict>
+	</array>
+	<key>PayloadDescription</key>
+	<string>Cloudflare 无过滤备用线路。允许失败回退；国内网络体验取决于本地线路，不保证可用或低延迟。回滚：设置 → 通用 → VPN 与设备管理 → 移除本描述文件。</string>
+	<key>PayloadDisplayName</key>
+	<string>海哥 · 备选 A Cloudflare 无过滤</string>
+	<key>PayloadIdentifier</key>
+	<string>cc.haige.doh.cloudflare.clean.profile</string>
+	<key>PayloadRemovalDisallowed</key>
+	<false/>
+	<key>PayloadType</key>
+	<string>Configuration</string>
+	<key>PayloadUUID</key>
+	<string>C22102DB-7428-415A-8D77-1338F33B3F1C</string>
+	<key>PayloadVersion</key>
+	<integer>1</integer>
+</dict>
+</plist>

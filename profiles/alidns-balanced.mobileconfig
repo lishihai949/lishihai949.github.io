@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>PayloadContent</key>
+	<array>
+		<dict>
+			<key>DNSSettings</key>
+			<dict>
+				<key>AllowFailover</key>
+				<true/>
+				<key>DNSProtocol</key>
+				<string>HTTPS</string>
+				<key>ServerAddresses</key>
+				<array>
+					<string>223.5.5.5</string>
+					<string>223.6.6.6</string>
+					<string>2400:3200::1</string>
+					<string>2400:3200:baba::1</string>
+				</array>
+				<key>ServerURL</key>
+				<string>https://dns.alidns.com/dns-query</string>
+			</dict>
+			<key>PayloadDescription</key>
+			<string>阿里公共 DNS，DoH 加密，IPv4/IPv6 双栈，允许失败回退以减少断网风险。</string>
+			<key>PayloadDisplayName</key>
+			<string>阿里 DNS · DoH 双栈均衡</string>
+			<key>PayloadIdentifier</key>
+			<string>cc.haige.doh.alidns.balanced.payload</string>
+			<key>PayloadType</key>
+			<string>com.apple.dnsSettings.managed</string>
+			<key>PayloadUUID</key>
+			<string>66C3409C-19E5-4B6A-B694-B6347A18831F</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+		</dict>
+	</array>
+	<key>PayloadDescription</key>
+	<string>阿里 DoH 双栈均衡版。优先保障网络可用；失败时可能回退到系统 DNS。回滚：设置 → 通用 → VPN 与设备管理 → 移除本描述文件。</string>
+	<key>PayloadDisplayName</key>
+	<string>海哥 · 阿里 DoH 双栈均衡版</string>
+	<key>PayloadIdentifier</key>
+	<string>cc.haige.doh.alidns.balanced.profile</string>
+	<key>PayloadRemovalDisallowed</key>
+	<false/>
+	<key>PayloadType</key>
+	<string>Configuration</string>
+	<key>PayloadUUID</key>
+	<string>F30C2261-A79F-4E28-B0DE-809D56E33AA4</string>
+	<key>PayloadVersion</key>
+	<integer>1</integer>
+</dict>
+</plist>

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>PayloadContent</key>
+	<array>
+		<dict>
+			<key>DNSSettings</key>
+			<dict>
+				<key>AllowFailover</key>
+				<false/>
+				<key>DNSProtocol</key>
+				<string>HTTPS</string>
+				<key>ServerAddresses</key>
+				<array>
+					<string>216.250.97.148</string>
+					<string>2406:ef80:1:2173::b5f</string>
+				</array>
+				<key>ServerURL</key>
+				<string>https://hkg02.dnscry.pt/dns-query</string>
+			</dict>
+			<key>PayloadDescription</key>
+			<string>香港 hkg02.dnscry.pt，DoH + IPv4/IPv6 双栈，禁止回退明文 DNS</string>
+			<key>PayloadDisplayName</key>
+			<string>香港 · DoH 双栈严格版</string>
+			<key>PayloadIdentifier</key>
+			<string>com.naibao.doh.dnscrypt.hkg02.payload</string>
+			<key>PayloadType</key>
+			<string>com.apple.dnsSettings.managed</string>
+			<key>PayloadUUID</key>
+			<string>DEA10A6D-6275-4F11-AB18-E7D47C58D677</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+		</dict>
+	</array>
+	<key>PayloadDescription</key>
+	<string>适用于 iOS/iPadOS 的香港 DoH 双栈配置。服务商声称为无日志、无过滤。严格模式在节点不可达时可能断网；可在 VPN 与设备管理中移除回滚。</string>
+	<key>PayloadDisplayName</key>
+	<string>奶包 · 香港 DoH 双栈</string>
+	<key>PayloadIdentifier</key>
+	<string>com.naibao.doh.dnscrypt.hkg02.profile</string>
+	<key>PayloadRemovalDisallowed</key>
+	<false/>
+	<key>PayloadType</key>
+	<string>Configuration</string>
+	<key>PayloadUUID</key>
+	<string>04614446-99E4-447F-97F2-17B8FFAE335D</string>
+	<key>PayloadVersion</key>
+	<integer>1</integer>
+</dict>
+</plist>

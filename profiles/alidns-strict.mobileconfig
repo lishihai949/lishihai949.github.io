@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>PayloadContent</key>
+	<array>
+		<dict>
+			<key>DNSSettings</key>
+			<dict>
+				<key>AllowFailover</key>
+				<false/>
+				<key>DNSProtocol</key>
+				<string>HTTPS</string>
+				<key>ServerAddresses</key>
+				<array>
+					<string>223.5.5.5</string>
+					<string>223.6.6.6</string>
+					<string>2400:3200::1</string>
+					<string>2400:3200:baba::1</string>
+				</array>
+				<key>ServerURL</key>
+				<string>https://dns.alidns.com/dns-query</string>
+			</dict>
+			<key>PayloadDescription</key>
+			<string>阿里 DNS 严格版：DoH + IPv4/IPv6 双栈，禁止回退明文 DNS</string>
+			<key>PayloadDisplayName</key>
+			<string>阿里 DNS · DoH 双栈严格版</string>
+			<key>PayloadIdentifier</key>
+			<string>com.naibao.doh.alidns.strict.payload</string>
+			<key>PayloadType</key>
+			<string>com.apple.dnsSettings.managed</string>
+			<key>PayloadUUID</key>
+			<string>0F2DF37C-E4A4-403F-9675-A8B8D21C5FE3</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+		</dict>
+	</array>
+	<key>PayloadDescription</key>
+	<string>适用于 iOS/iPadOS 的阿里 DoH 双栈配置。节点故障时可能无法联网；回滚：设置 → 通用 → VPN 与设备管理 → 移除描述文件。</string>
+	<key>PayloadDisplayName</key>
+	<string>奶包 · 阿里 DoH 双栈严格版</string>
+	<key>PayloadIdentifier</key>
+	<string>com.naibao.doh.alidns.strict.profile</string>
+	<key>PayloadRemovalDisallowed</key>
+	<false/>
+	<key>PayloadType</key>
+	<string>Configuration</string>
+	<key>PayloadUUID</key>
+	<string>B1EF7BB7-B2AE-4DE0-A287-56893C900A47</string>
+	<key>PayloadVersion</key>
+	<integer>1</integer>
+</dict>
+</plist>

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>PayloadContent</key>
+	<array>
+		<dict>
+			<key>DNSSettings</key>
+			<dict>
+				<key>AllowFailover</key>
+				<true/>
+				<key>DNSProtocol</key>
+				<string>HTTPS</string>
+				<key>ServerAddresses</key>
+				<array>
+					<string>1.12.12.12</string>
+					<string>120.53.53.53</string>
+				</array>
+				<key>ServerURL</key>
+				<string>https://doh.pub/dns-query</string>
+			</dict>
+			<key>PayloadDescription</key>
+			<string>腾讯 DNSPod 公共 DNS，DoH 加密；仅打包两条官方 IPv4，不虚构 IPv6。</string>
+			<key>PayloadDisplayName</key>
+			<string>腾讯 DNSPod · DoH 备用</string>
+			<key>PayloadIdentifier</key>
+			<string>cc.haige.doh.dnspod.backup.payload</string>
+			<key>PayloadType</key>
+			<string>com.apple.dnsSettings.managed</string>
+			<key>PayloadUUID</key>
+			<string>02DD34C9-9642-4907-9630-8B6DAAC6A5D1</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+		</dict>
+	</array>
+	<key>PayloadDescription</key>
+	<string>国内备用切换配置。允许失败回退；同一时间只安装一个 DNS 描述文件。回滚：设置 → 通用 → VPN 与设备管理 → 移除本描述文件。</string>
+	<key>PayloadDisplayName</key>
+	<string>海哥 · 备选 B 腾讯 DNSPod</string>
+	<key>PayloadIdentifier</key>
+	<string>cc.haige.doh.dnspod.backup.profile</string>
+	<key>PayloadRemovalDisallowed</key>
+	<false/>
+	<key>PayloadType</key>
+	<string>Configuration</string>
+	<key>PayloadUUID</key>
+	<string>E09816B8-5AF3-4919-8A4A-BD15C39F7290</string>
+	<key>PayloadVersion</key>
+	<integer>1</integer>
+</dict>
+</plist>

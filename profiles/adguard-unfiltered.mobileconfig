@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>PayloadContent</key>
+	<array>
+		<dict>
+			<key>DNSSettings</key>
+			<dict>
+				<key>AllowFailover</key>
+				<true/>
+				<key>DNSProtocol</key>
+				<string>HTTPS</string>
+				<key>ServerAddresses</key>
+				<array>
+					<string>94.140.14.140</string>
+					<string>94.140.14.141</string>
+					<string>2a10:50c0::1:ff</string>
+					<string>2a10:50c0::2:ff</string>
+				</array>
+				<key>ServerURL</key>
+				<string>https://dns-unfiltered.adguard-dns.com/dns-query</string>
+			</dict>
+			<key>PayloadDescription</key>
+			<string>AdGuard DNS 无过滤线路，DoH 加密，IPv4/IPv6 双栈。</string>
+			<key>PayloadDisplayName</key>
+			<string>AdGuard · 无过滤双栈</string>
+			<key>PayloadIdentifier</key>
+			<string>cc.haige.doh.adguard.unfiltered.payload</string>
+			<key>PayloadType</key>
+			<string>com.apple.dnsSettings.managed</string>
+			<key>PayloadUUID</key>
+			<string>42BE075D-9447-4D77-86BA-723F7C7E78D0</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+		</dict>
+	</array>
+	<key>PayloadDescription</key>
+	<string>AdGuard 无过滤备用线路。允许失败回退；不保证国内网络可达。回滚：设置 → 通用 → VPN 与设备管理 → 移除本描述文件。</string>
+	<key>PayloadDisplayName</key>
+	<string>海哥 · 备选 D AdGuard 无过滤</string>
+	<key>PayloadIdentifier</key>
+	<string>cc.haige.doh.adguard.unfiltered.profile</string>
+	<key>PayloadRemovalDisallowed</key>
+	<false/>
+	<key>PayloadType</key>
+	<string>Configuration</string>
+	<key>PayloadUUID</key>
+	<string>EE559CF1-90A7-4CBC-B917-805E1BF790E7</string>
+	<key>PayloadVersion</key>
+	<integer>1</integer>
+</dict>
+</plist>

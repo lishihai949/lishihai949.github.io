@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>PayloadContent</key>
+	<array>
+		<dict>
+			<key>DNSSettings</key>
+			<dict>
+				<key>AllowFailover</key>
+				<true/>
+				<key>DNSProtocol</key>
+				<string>HTTPS</string>
+				<key>ServerAddresses</key>
+				<array>
+					<string>117.50.10.10</string>
+					<string>52.80.52.52</string>
+					<string>2400:7fc0:849e:200::8</string>
+					<string>2404:c2c0:85d8:901::8</string>
+				</array>
+				<key>ServerURL</key>
+				<string>https://doh-pure.onedns.net/dns-query</string>
+			</dict>
+			<key>PayloadDescription</key>
+			<string>OneDNS 纯净版 DoH，官方说明不屏蔽网站，IPv4/IPv6 双栈。</string>
+			<key>PayloadDisplayName</key>
+			<string>OneDNS · 纯净版双栈</string>
+			<key>PayloadIdentifier</key>
+			<string>cc.haige.doh.onedns.pure.payload</string>
+			<key>PayloadType</key>
+			<string>com.apple.dnsSettings.managed</string>
+			<key>PayloadUUID</key>
+			<string>ACF53220-B3D9-49D6-A41F-915FD65DA333</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+		</dict>
+	</array>
+	<key>PayloadDescription</key>
+	<string>OneDNS 纯净版备用线路。不屏蔽不等于无日志；允许失败回退。回滚：设置 → 通用 → VPN 与设备管理 → 移除本描述文件。</string>
+	<key>PayloadDisplayName</key>
+	<string>海哥 · 备选 C OneDNS 纯净版</string>
+	<key>PayloadIdentifier</key>
+	<string>cc.haige.doh.onedns.pure.profile</string>
+	<key>PayloadRemovalDisallowed</key>
+	<false/>
+	<key>PayloadType</key>
+	<string>Configuration</string>
+	<key>PayloadUUID</key>
+	<string>F5D4D08B-A31C-4853-8489-23B266F1D4ED</string>
+	<key>PayloadVersion</key>
+	<integer>1</integer>
+</dict>
+</plist>
