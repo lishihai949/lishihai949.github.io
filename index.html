@@ -2,741 +2,97 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#0b63f6" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0b1220" media="(prefers-color-scheme: dark)">
-<title>DNS 检测 · lishihai66.cc.cd</title>
-<style>
-  :root{
-    --bg:#f1f5fb;
-    --card:#ffffff;
-    --text:#0f1b2d;
-    --muted:#5d6d85;
-    --line:#e2e9f3;
-    --primary:#1560ee;
-    --primary-2:#0b8cff;
-    --glow1:rgba(21,96,238,.14);
-    --glow2:rgba(0,190,255,.12);
-    --ok:#0a8a4a;
-    --ok-bg:#e4f7ec;
-    --warn:#946200;
-    --warn-bg:#fff4d6;
-    --err:#c2332b;
-    --err-bg:#fdecea;
-    --idle:#5d6d85;
-    --idle-bg:#eef2f8;
-    --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
-  }
-  @media (prefers-color-scheme: dark){
-    :root{
-      --bg:#0a1120;
-      --card:#111b2e;
-      --text:#e9f0ff;
-      --muted:#8fa2c0;
-      --line:#22314c;
-      --primary:#4c86ff;
-      --primary-2:#2aa7ff;
-      --glow1:rgba(60,120,255,.18);
-      --glow2:rgba(0,170,255,.10);
-      --ok:#5fe094;
-      --ok-bg:#0f3322;
-      --warn:#ffd166;
-      --warn-bg:#382d0d;
-      --err:#ff8b81;
-      --err-bg:#3a1b19;
-      --idle:#9fb2d1;
-      --idle-bg:#1b2942;
-    }
-  }
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html{-webkit-text-size-adjust:100%}
-  body{
-    margin:0;
-    min-height:100vh;
-    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
-    line-height:1.55;
-    color:var(--text);
-    background:
-      radial-gradient(900px 480px at 88% -8%,var(--glow1),transparent 62%),
-      radial-gradient(700px 420px at -8% 10%,var(--glow2),transparent 58%),
-      var(--bg);
-    padding:calc(16px + env(safe-area-inset-top)) 16px calc(34px + env(safe-area-inset-bottom));
-  }
-  .wrap{max-width:660px;margin:0 auto}
-
-  .bar{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);padding:2px 4px 18px}
-  .bar a{color:var(--text);font-weight:700;text-decoration:none;letter-spacing:.2px}
-  .bar .sep{opacity:.45}
-
-  .hero{padding:6px 4px 20px}
-  .eyebrow{margin:0 0 8px;font-family:var(--mono);font-size:11px;letter-spacing:.18em;color:var(--primary);font-weight:600}
-  h1{margin:0;font-size:clamp(34px,9vw,46px);letter-spacing:-.02em;line-height:1.12}
-  .lede{margin:10px 0 20px;color:var(--muted);font-size:15.5px;max-width:34em}
-
-  .btn{
-    width:100%;min-height:52px;border:0;border-radius:16px;font:inherit;font-weight:650;
-    font-size:16.5px;color:#fff;background:linear-gradient(135deg,var(--primary),var(--primary-2));
-    display:inline-flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;
-    box-shadow:0 10px 24px rgba(21,96,238,.28);
-    transition:transform .12s ease,opacity .15s ease,box-shadow .15s ease;
-  }
-  .btn:active{transform:scale(.985)}
-  .btn[disabled]{opacity:.75;cursor:default}
-  .btn .spin{
-    width:17px;height:17px;border-radius:50%;border:2px solid rgba(255,255,255,.35);
-    border-top-color:#fff;display:none;animation:rot .8s linear infinite;
-  }
-  .btn.loading .spin{display:inline-block}
-  @keyframes rot{to{transform:rotate(360deg)}}
-
-  .btn.ghost{
-    min-height:46px;border-radius:13px;color:var(--primary);
-    background:transparent;border:1px solid color-mix(in srgb,var(--primary) 35%,var(--line));
-    box-shadow:none;font-size:15.5px;
-  }
-  @supports not (color: color-mix(in srgb, red, blue)){ .btn.ghost{border-color:var(--line)} }
-
-  .summary{
-    margin-top:14px;padding:13px 15px;border-radius:14px;font-size:14.5px;font-weight:550;
-    border:1px solid transparent;border-left-width:4px;
-  }
-  .summary.ok{background:var(--ok-bg);color:var(--ok);border-color:color-mix(in srgb,var(--ok) 25%,transparent);border-left-color:var(--ok)}
-  .summary.warn{background:var(--warn-bg);color:var(--warn);border-color:color-mix(in srgb,var(--warn) 25%,transparent);border-left-color:var(--warn)}
-  .summary.err{background:var(--err-bg);color:var(--err);border-color:color-mix(in srgb,var(--err) 25%,transparent);border-left-color:var(--err)}
-  .summary[hidden]{display:none}
-
-  .stamp-line{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:22px;margin-top:9px;padding:0 3px}
-  #stamp{font-size:12.5px;color:var(--muted)}
-  .linkbtn{border:0;background:none;padding:4px 2px;font:inherit;font-size:13px;color:var(--primary);cursor:pointer;font-weight:600}
-  .linkbtn[hidden]{display:none}
-
-  .card{
-    background:var(--card);border:1px solid var(--line);border-radius:20px;
-    padding:18px 18px 16px;margin-top:14px;
-    box-shadow:0 1px 2px rgba(15,27,45,.03),0 12px 32px -22px rgba(15,27,45,.25);
-  }
-  .card-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
-  .num{
-    flex:none;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
-    font-family:var(--mono);font-size:12.5px;font-weight:700;color:var(--primary);
-    background:color-mix(in srgb,var(--primary) 12%,transparent);
-  }
-  @supports not (color: color-mix(in srgb, red, blue)){ .num{background:var(--idle-bg)} }
-  h2{margin:0;font-size:17px;letter-spacing:-.01em;flex:1}
-
-  .badge{
-    flex:none;font-size:12px;font-weight:650;padding:4px 10px;border-radius:999px;
-    background:var(--idle-bg);color:var(--idle);white-space:nowrap;
-  }
-  .badge.ok{background:var(--ok-bg);color:var(--ok)}
-  .badge.warn{background:var(--warn-bg);color:var(--warn)}
-  .badge.err{background:var(--err-bg);color:var(--err)}
-
-  .kv{margin:0;display:flex;flex-direction:column}
-  .kv > div{display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px dashed var(--line)}
-  .kv > div:last-child{border-bottom:0}
-  .kv dt{color:var(--muted);font-size:14px;flex:none}
-  .kv dd{margin:0;font-family:var(--mono);font-size:14.5px;font-weight:600;text-align:right;word-break:break-all}
-  .kv dd.plain{font-family:inherit;font-weight:600}
-
-  .note{margin:10px 0 0;font-size:12.8px;line-height:1.6;color:var(--muted)}
-
-  /* 查询 */
-  .qform{display:flex;flex-direction:column;gap:10px}
-  .qrow{display:flex;gap:8px}
-  .qrow input{
-    flex:1;min-width:0;min-height:46px;border-radius:12px;border:1px solid var(--line);
-    background:var(--bg);color:var(--text);padding:0 12px;font:inherit;font-size:16px;font-family:var(--mono);
-    outline:none;-webkit-appearance:none;appearance:none;
-  }
-  .qrow input:focus{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 16%,transparent)}
-  .qrow select{
-    flex:none;min-height:46px;border-radius:12px;border:1px solid var(--line);
-    background:var(--bg);color:var(--text);padding:0 8px;font:inherit;font-size:15px;font-weight:600;
-    -webkit-appearance:none;appearance:none;text-align:center;min-width:86px;
-  }
-  .qmeta{margin-top:12px;font-size:12.8px;color:var(--muted);min-height:18px}
-  .qresult{margin-top:6px;display:flex;flex-direction:column}
-  .qitem{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
-  .qitem:first-child{border-top:0}
-  .qtype{
-    flex:none;min-width:48px;text-align:center;font-family:var(--mono);font-size:11.5px;font-weight:700;
-    color:var(--primary);background:color-mix(in srgb,var(--primary) 10%,transparent);
-    border-radius:7px;padding:3px 6px;margin-top:1px;
-  }
-  .qbody{min-width:0;flex:1}
-  .qdata{font-family:var(--mono);font-size:13.5px;word-break:break-all;line-height:1.5}
-  .qsub{font-size:11.5px;color:var(--muted);margin-top:2px;word-break:break-all}
-  .qitem.qerr .qdata{color:var(--err);font-family:inherit;font-weight:600}
-  .qitem.qempty .qdata{color:var(--muted);font-family:inherit}
-
-  /* 说明 */
-  .legend{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
-  .legend li{display:flex;gap:10px;align-items:flex-start;font-size:14px}
-  .dot{flex:none;width:9px;height:9px;border-radius:50%;margin-top:7px;background:var(--idle)}
-  .dot.ok{background:var(--ok)} .dot.warn{background:var(--warn)} .dot.err{background:var(--err)}
-  .legend b{font-weight:650}
-  .legend span{color:var(--muted)}
-
-  details{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
-  summary{cursor:pointer;font-size:14.5px;font-weight:600;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px}
-  summary::-webkit-details-marker{display:none}
-  summary::after{content:"+";color:var(--muted);font-size:18px;line-height:1;font-weight:400}
-  details[open] summary::after{content:"−"}
-  details p, details ol{margin:9px 0 0;font-size:13.4px;color:var(--muted);line-height:1.7;padding-left:0}
-  details ol{padding-left:19px}
-  details li{margin:4px 0}
-
-  .foot{margin-top:22px;padding:0 4px;font-size:12px;color:var(--muted);line-height:1.75}
-  .foot a{color:var(--primary);text-decoration:none;font-weight:600}
-  .foot p{margin:4px 0}
-
-  #toast{
-    position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translate(-50%,12px);
-    background:rgba(15,27,45,.9);color:#fff;font-size:13.5px;padding:9px 16px;border-radius:999px;
-    opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;z-index:20;
-  }
-  #toast.show{opacity:1;transform:translate(-50%,0)}
-
-  @media (max-width:380px){
-    .qrow{flex-direction:column}
-    .qrow select{width:100%}
-  }
-  @media (prefers-reduced-motion: reduce){
-    *{transition:none!important;animation:none!important}
-  }
-</style>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="海哥网络检测 Apple 网页/PWA 版：公网 IP、IP 风险、DNS 出口、DoH、解析异常与 HTTPS 网络质量检测。">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="海哥网络检测">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="canonical" href="https://lishihai66.cc.cd/">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="apple.css">
+<title>海哥网络检测 · Apple</title>
+<script src="app.js" defer></script>
 </head>
 <body>
-<div class="wrap">
-  <header class="bar">
-    <a href="/">lishihai66.cc.cd</a><span class="sep">/</span><span>网络工具箱</span>
-  </header>
+<div class="app">
+<header class="hero">
+  <div class="eyebrow">HAIGE NETWORK LAB · APPLE ⚡</div>
+  <h1>网络检测 🛰️</h1>
+  <p>iPhone / iPad 网页与 PWA 版，把网络一次看明白。</p>
+</header>
 
-  <section class="hero">
-    <p class="eyebrow">DNS · DOH · CHECK</p>
-    <h1>DNS 检测</h1>
-    <p class="lede">查一下当前设备用的是哪家 DNS、主用的加密 DoH 有没有生效。</p>
-    <button id="btnRun" class="btn" type="button">
-      <span class="spin" aria-hidden="true"></span>
-      <span id="btnRunTxt">开始检测</span>
-    </button>
-    <div id="summary" class="summary" role="status" aria-live="polite" hidden></div>
-    <div class="stamp-line">
-      <span id="stamp"></span>
-      <button id="copyBtn" class="linkbtn" type="button" hidden>复制检测结果</button>
-    </div>
-  </section>
+<details class="card install-card">
+  <summary>🍎 添加到主屏幕，像 App 一样打开</summary>
+  <ol class="install-steps"><li>用 Safari 打开本页。</li><li>点击底部分享按钮 <strong>□↑</strong>。</li><li>选择「添加到主屏幕」并确认。</li></ol>
+  <p class="footnote" id="pwaState">无需 IPA、签名或描述文件。离线只能打开界面，检测必须联网。</p>
+</details>
 
-  <section class="card" aria-labelledby="h-exit">
-    <div class="card-head">
-      <span class="num">1</span>
-      <h2 id="h-exit">当前解析出口</h2>
-      <span id="badgeExit" class="badge">待检测</span>
-    </div>
-    <dl class="kv">
-      <div><dt>解析器 IP</dt><dd id="exitIp">—</dd></div>
-      <div><dt>归属</dt><dd id="exitGeo">—</dd></div>
-      <div><dt>识别为</dt><dd id="exitWho" class="plain">—</dd></div>
-    </dl>
-    <p id="exitDesc" class="note">通过 EDNS 查看这台设备实际用了哪台递归 DNS —— 这是判断 DoH 有没有生效的核心指标。</p>
-  </section>
+<section class="card control">
+  <div class="card-head"><div class="icon">🧭</div><div><h2>深度检测</h2><div class="card-sub">浏览器直连 · 多源交叉 · 数据透明</div></div></div>
+  <div class="control-row">
+    <div class="select-wrap"><label for="expected">预期 DNS 服务商</label><select id="expected">
+      <option value="auto">自动观察，不预设</option><option value="alidns">阿里 DNS</option><option value="dnspod">腾讯 DNSPod</option><option value="cloudflare">Cloudflare</option><option value="google">Google</option><option value="adguard">AdGuard</option>
+    </select></div>
+    <button class="primary" id="scanButton">开始检测 ✨</button>
+  </div>
+  <details class="key-box"><summary>🔐 可选：启用 ipapi.is 完整风险字段</summary><p class="footnote">没有 Key 也能基础检测。Key 仅保存在当前页面内存，刷新即清空；不会写入报告或本地存储。</p><input id="apiKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="粘贴 ipapi.is Key（可选）"><p class="footnote">用于读取 is_vpn / is_proxy / is_tor / is_datacenter / is_abuser 与 abuser_score。申请与字段以 <a href="https://ipapi.is/developers.html" target="_blank" rel="noopener noreferrer">ipapi.is 官方文档</a>为准。</p></details>
+  <p class="hint">通常需要 10–45 秒。请保持当前 Wi‑Fi / 蜂窝网络与 VPN 状态不变。</p>
+  <div class="progress hidden" id="progress"><div class="progress-line"><span class="spinner"></span><span id="progressText">准备检测…</span></div><div class="track"></div></div>
+</section>
 
-  <section class="card" aria-labelledby="h-doh">
-    <div class="card-head">
-      <span class="num">2</span>
-      <h2 id="h-doh">主用 DoH 节点实测</h2>
-      <span id="badgeDoh" class="badge">待检测</span>
-    </div>
-    <dl class="kv">
-      <div><dt>节点</dt><dd>dns.alidns.com</dd></div>
-      <div><dt>状态</dt><dd id="dohState">—</dd></div>
-      <div><dt>往返耗时</dt><dd id="dohMs">—</dd></div>
-    </dl>
-    <p class="note">从这台手机直接向阿里 DoH 发一条测试解析，验证节点本身能不能连通、有多快。</p>
-  </section>
+<section class="overview" id="overview">
+  <div class="metric"><div class="label">🌐 公网 IPv4</div><div class="value" id="mIp">—</div><div class="small" id="mNetwork">Apple Web / PWA</div></div>
+  <div class="metric"><div class="label">🛡️ IP 风险原始值</div><div class="value" id="mRisk">—</div><div class="small">ipapi.is 增强（可选）</div></div>
+  <div class="metric"><div class="label">🧭 DNS 出口</div><div class="value" id="mDns">—</div><div class="small" id="mDnsSub">等待检测</div></div>
+  <div class="metric"><div class="label">⚡ HTTPS 中位延迟</div><div class="value" id="mLatency">—</div><div class="small" id="mJitter">等待检测</div></div>
+</section>
 
-  <section class="card" aria-labelledby="h-query">
-    <div class="card-head">
-      <span class="num">3</span>
-      <h2 id="h-query">域名解析查询</h2>
-    </div>
-    <form id="qForm" class="qform" novalidate>
-      <div class="qrow">
-        <input id="qName" name="qName" type="text" value="lishihai66.cc.cd" placeholder="example.com"
-               autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
-               enterkeyhint="search" inputmode="url" aria-label="要查询的域名">
-        <select id="qType" aria-label="记录类型">
-          <option value="1">A</option>
-          <option value="28">AAAA</option>
-          <option value="5">CNAME</option>
-          <option value="15">MX</option>
-          <option value="16">TXT</option>
-          <option value="2">NS</option>
-          <option value="6">SOA</option>
-          <option value="33">SRV</option>
-          <option value="257">CAA</option>
-          <option value="65">HTTPS</option>
-        </select>
-      </div>
-      <button class="btn ghost" type="submit">通过 DoH 查询</button>
-    </form>
-    <div id="qMeta" class="qmeta" aria-live="polite"></div>
-    <div id="qResult" class="qresult"></div>
-  </section>
+<section class="card empty" id="empty"><span class="big">🛰️</span>点一下「开始检测」，让网络现出原形。</section>
 
-  <section class="card" aria-labelledby="h-help">
-    <div class="card-head">
-      <span class="num">?</span>
-      <h2 id="h-help">结果怎么看</h2>
-    </div>
-    <ul class="legend">
-      <li><span class="dot ok"></span><span><b>阿里 DNS</b>　主用 DoH 一致，最理想。</span></li>
-      <li><span class="dot warn"></span><span><b>其他公共 DNS</b>　如 Cloudflare、腾讯 DNSPod —— 对应“备选包”。</span></li>
-      <li><span class="dot err"></span><span><b>电信 / 联通 / 移动</b>　运营商 DNS —— DoH 没生效或已回退。</span></li>
-      <li><span class="dot"></span><span><b>无法识别</b>　看原始 IP 与归属原文，或隔一会儿重测。</span></li>
-    </ul>
+<main id="results" class="hidden">
+<section class="card section"><div class="card-head"><div class="icon">🌐</div><div><h2>出口 IP 与归属</h2><div class="card-sub">IPv4 / IPv6 分别检测，失败会明确标注</div></div></div><div id="publicIps"></div></section>
 
-    <details>
-      <summary>检测到运营商 DNS，怎么排查？</summary>
-      <ol>
-        <li>打开 设置 → 通用 → VPN 与设备管理，确认 DoH 描述文件还在。</li>
-        <li>只保留一个 DNS 描述文件，之前装的旧描述文件先移除。</li>
-        <li>开关一次飞行模式，或重连 Wi-Fi，再回来点“重新检测”。</li>
-        <li>换一个网络再测：Wi-Fi 与蜂窝网络各测一次。</li>
-      </ol>
-    </details>
-    <details>
-      <summary>为什么显示阿里，不能 100% 说明是加密？</summary>
-      <p>主用描述文件里同时写有 DoH 地址和 223.5.5.5 备用地址，两者的出口都归属于阿里。所以“出口是阿里”只能说明解析在走阿里 DNS。描述文件是否还在，以 设置 → 通用 → VPN 与设备管理 里能看到为准。</p>
-    </details>
-    <details>
-      <summary>为什么每次检测的出口 IP 不太一样？</summary>
-      <p>阿里公共 DNS 有多个出口节点，会按线路就近分配。只要归属显示 Alibaba 且判定为“阿里 DNS”，就属于正常。</p>
-    </details>
-  </section>
+<section class="card section">
+  <div class="card-head"><div class="icon">🛡️</div><div><h2>IP 质量与风险</h2><div class="card-sub">网络类型、ASN、Bogon 与可选完整风险字段</div></div></div>
+  <div class="notice">🫧「IP 纯净度」没有统一绝对标准。基础检测展示 ipwho.is 与 ipapi.is 匿名字段；只有主动提供 Key 时才读取完整风险标志。没有风险分时会显示「未返回」，不会补一个分数。</div>
+  <div id="ipQuality"></div>
+</section>
 
-  <footer class="foot">
-    <p>纯前端检测：所有请求由你的浏览器直接发往公开接口（edns.ip-api.com、dns.alidns.com），本页不经过服务器，也不记录、不上传任何数据。</p>
-    <p>lishihai66.cc.cd · DNS 检测</p>
-  </footer>
+<section class="card section">
+  <div class="card-head"><div class="icon">🧭</div><div><h2>DNS 泄露与 Apple 通道边界</h2><div class="card-sub">EDNS 随机子域 × 3，显示浏览器实际解析出口</div></div></div>
+  <div id="dnsLeak"></div><div id="systemNetwork"></div>
+  <details><summary>🔬 检测边界与 UDP 对照</summary><p class="footnote" id="udpWhoami">Safari / WKWebView 不允许网页任意发送 UDP，也不能读取系统 DNS、Private DNS 或 VPN Transport。苹果版因此不伪造 UDP whoami 结果；需要这类系统级数据时，请使用安卓原生版或另行开发原生 iOS App。</p></details>
+</section>
+
+<section class="card section"><div class="card-head"><div class="icon">⚡</div><div><h2>DoH 节点与解析比对</h2><div class="card-sub">阿里、DNSPod、360、Cloudflare、Google</div></div></div><div class="notice">🌐 浏览器同时受网络可达性与 CORS 跨域策略限制。Fetch 失败时，Safari 通常不能继续区分具体原因；本页会保留错误，不把「浏览器不可读」误报成「节点宕机」。</div><div id="dohComparison"></div><div id="dohResults"></div></section>
+
+<section class="card section"><div class="card-head"><div class="icon">📶</div><div><h2>HTTPS 网络质量</h2><div class="card-sub">5 次真实请求 · 延迟、抖动、成功率</div></div></div><div id="httpsQuality"></div></section>
+
+<section class="card section">
+  <div class="card-head"><div class="icon">📤</div><div><h2>检测报告</h2><div class="card-sub">复制、系统分享或下载 JSON</div></div></div>
+  <div class="actions"><button class="secondary" id="copyButton">📋 复制</button><button class="secondary" id="shareButton">📤 分享</button><button class="secondary" id="downloadButton">💾 JSON</button></div>
+  <p class="footnote">⚠️ 报告包含公网 IP、DNS 出口和粗略地区，分享给他人前请自行确认。API Key 不会写入报告。</p>
+  <details><summary>🧾 查看完整 JSON 原始报告</summary><pre id="rawReport"></pre></details>
+</section>
+</main>
+
+<section class="card section">
+  <div class="card-head"><div class="icon">🔎</div><div><h2>额外解析查询</h2><div class="card-sub">通过阿里 DoH 查询指定域名</div></div></div>
+  <div class="query-row"><input id="domain" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="例如 example.com"><select id="queryType" style="width:90px;flex:none"><option value="1">A</option><option value="28">AAAA</option></select><button class="secondary" id="queryButton">查询</button></div><div id="queryResult"></div>
+</section>
+
+<section class="card section">
+  <div class="card-head"><div class="icon">🍎</div><div><h2>读懂结果</h2><div class="card-sub">少点玄学，多点证据</div></div></div>
+  <div class="kv"><div class="k">DNS 不一致</div><div class="v">可能是回退、负载均衡或配置未生效，不自动等于泄露。</div><div class="k">解析答案不同</div><div class="v">CDN 与线路调度也会返回不同 IP；异常地址会单独提示。</div><div class="k">Apple 系统状态</div><div class="v">网页权限无法读取的项目会明确写「不可读取」，不会根据 UA 或 IP 猜测。</div><div class="k">风险原始值</div><div class="v">第三方数据库会更新，也可能误报；重要判断应结合多个来源与自身网络环境。</div></div>
+</section>
+
+<footer class="footer">海哥 · Network Lab ⚙️<br><a href="https://github.com/lishihai949/haige-network-check-apple" target="_blank" rel="noopener noreferrer">Apple 版源码与说明 · GitHub</a></footer>
 </div>
-
-<div id="toast" role="status" aria-live="polite"></div>
-
-<script>
-(function(){
-  'use strict';
-
-  const $id = (id) => document.getElementById(id);
-  const el = {
-    btnRun: $id('btnRun'),
-    btnRunTxt: $id('btnRunTxt'),
-    summary: $id('summary'),
-    stamp: $id('stamp'),
-    copyBtn: $id('copyBtn'),
-    badgeExit: $id('badgeExit'),
-    exitIp: $id('exitIp'),
-    exitGeo: $id('exitGeo'),
-    exitWho: $id('exitWho'),
-    exitDesc: $id('exitDesc'),
-    badgeDoh: $id('badgeDoh'),
-    dohState: $id('dohState'),
-    dohMs: $id('dohMs'),
-    qForm: $id('qForm'),
-    qName: $id('qName'),
-    qType: $id('qType'),
-    qMeta: $id('qMeta'),
-    qResult: $id('qResult'),
-    toast: $id('toast')
-  };
-
-  const TYPE_NAME = {1:'A', 28:'AAAA', 5:'CNAME', 15:'MX', 16:'TXT', 2:'NS', 6:'SOA', 33:'SRV', 257:'CAA', 65:'HTTPS'};
-
-  const PROVIDERS = [
-    {key:'alidns',    re:/alibaba|aliyun|阿里/i,                       name:'阿里 DNS（AliDNS）',        kind:'main'},
-    {key:'cloudflare',re:/cloudflare/i,                                name:'Cloudflare DNS',            kind:'doh'},
-    {key:'tencent',   re:/tencent|dnspod/i,                            name:'腾讯 DNSPod',               kind:'doh'},
-    {key:'google',    re:/google/i,                                    name:'Google Public DNS',         kind:'doh'},
-    {key:'quad9',     re:/quad9/i,                                     name:'Quad9',                     kind:'doh'},
-    {key:'adguard',   re:/adguard/i,                                  name:'AdGuard DNS',               kind:'doh'},
-    {key:'opendns',   re:/opendns|open dns|cisco/i,                   name:'Cisco OpenDNS',             kind:'doh'},
-    {key:'360',       re:/qihoo|qihu|360/i,                           name:'360 安全 DNS',              kind:'doh'},
-    {key:'telecom',   re:/china telecom|chinanet|电信/i,              name:'中国电信 DNS（运营商）',     kind:'isp'},
-    {key:'unicom',    re:/china unicom|china169|联通/i,               name:'中国联通 DNS（运营商）',     kind:'isp'},
-    {key:'mobile',    re:/china mobile|cmcc|cmnet|移动/i,            name:'中国移动 DNS（运营商）',     kind:'isp'}
-  ];
-
-  let running = false;
-  let lastReport = '';
-  let toastTimer = 0;
-
-  function esc(s){
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
-      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
-    });
-  }
-
-  function setBadge(node, text, cls){
-    node.textContent = text;
-    node.className = 'badge' + (cls ? ' ' + cls : '');
-  }
-
-  function errMsg(e){
-    if(!e) return '未知错误';
-    if(e.name === 'AbortError') return '请求超时';
-    return e.message || String(e);
-  }
-
-  function fmtNow(){
-    try{
-      return new Date().toLocaleString('zh-CN', {hour12:false});
-    }catch(e){
-      return new Date().toString();
-    }
-  }
-
-  function fetchTimeout(url, opts, ms){
-    opts = opts || {};
-    const ctl = new AbortController();
-    const timer = setTimeout(function(){ ctl.abort(); }, ms || 9000);
-    const merged = Object.assign({}, opts, {signal: ctl.signal});
-    return fetch(url, merged).finally(function(){ clearTimeout(timer); });
-  }
-
-  /* ---------- 1. 解析出口（EDNS） ---------- */
-
-  async function checkExit(){
-    const t0 = performance.now();
-    const url = 'https://edns.ip-api.com/json?t=' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-    const r = await fetchTimeout(url, {cache:'no-store', credentials:'omit'}, 12000);
-    if(!r.ok) throw new Error('HTTP ' + r.status);
-    const txt = (await r.text()).trim();
-    let ip = '';
-    let geo = '';
-    let raw = txt;
-    // 该接口有两种返回：纯文本 "dns: IP (geo)"，或 JSON {"dns":{"ip":"…","geo":"…"}}
-    try{
-      const j = JSON.parse(txt);
-      if(j && j.dns && j.dns.ip){
-        ip = String(j.dns.ip);
-        geo = String(j.dns.geo || '');
-        raw = 'dns: ' + ip + (geo ? ' (' + geo + ')' : '');
-      }
-    }catch(e){ /* 不是 JSON，按文本解析 */ }
-    if(!ip){
-      const m = txt.match(/dns:\s*([0-9a-fA-F:.]+)\s*(?:\(([^)]*)\))?/i);
-      if(m){
-        ip = m[1];
-        geo = (m[2] || '').trim();
-      }
-    }
-    if(!ip) throw new Error('返回格式异常：' + txt.slice(0, 60));
-    return {ip:ip, geo:geo, raw:raw, ms:Math.round(performance.now() - t0)};
-  }
-
-  function classify(geo){
-    const t = geo || '';
-    for(const p of PROVIDERS){
-      if(p.re.test(t)) return p;
-    }
-    return {key:'unknown', name:'未识别的解析商', kind:'other'};
-  }
-
-  function analyzeExit(r){
-    const p = classify(r.geo);
-    if(p.kind === 'main'){
-      return {level:'ok', badge:'主用生效', badgeCls:'ok', who:p.name,
-        desc:'当前解析出口是阿里 DNS，和主用 DoH 一致 —— 主用描述文件正在起作用。'};
-    }
-    if(p.kind === 'doh'){
-      return {level:'warn', badge:'其他公共 DNS', badgeCls:'warn', who:p.name,
-        desc:'当前解析走的是 ' + p.name + '，不是主用的阿里 DNS。如果你装的是对应的备选包，这属于正常。'};
-    }
-    if(p.kind === 'isp'){
-      return {level:'err', badge:'运营商 DNS', badgeCls:'err', who:p.name,
-        desc:'当前解析走的是运营商 DNS，DoH 看起来没有生效或已回退。按下方“结果怎么看”排查后再测。'};
-    }
-    return {level:'warn', badge:'未识别', badgeCls:'warn', who:p.name,
-      desc:'解析器的归属没能匹配到已知列表，请结合上面的 IP 与归属原文判断。'};
-  }
-
-  function renderExit(settled){
-    if(settled.status === 'rejected'){
-      const msg = errMsg(settled.reason);
-      setBadge(el.badgeExit, '检测失败', 'err');
-      el.exitIp.textContent = '—';
-      el.exitGeo.textContent = '—';
-      el.exitWho.textContent = '—';
-      el.exitDesc.textContent = '解析出口检测失败：' + msg + '。这不代表 DoH 一定失效，可能是测试服务暂时不可达，点“重新检测”再试。';
-      return {ok:false, error:msg, level:'warn'};
-    }
-    const r = settled.value;
-    const a = analyzeExit(r);
-    el.exitIp.textContent = r.ip;
-    el.exitGeo.textContent = r.geo || '—';
-    el.exitWho.textContent = a.who;
-    setBadge(el.badgeExit, a.badge, a.badgeCls);
-    el.exitDesc.textContent = a.desc;
-    return {ok:true, ip:r.ip, geo:r.geo, who:a.who, level:a.level, badge:a.badge, desc:a.desc};
-  }
-
-  /* ---------- 2. 阿里 DoH 节点实测 ---------- */
-
-  async function checkDoh(){
-    const t0 = performance.now();
-    const url = 'https://dns.alidns.com/resolve?name=www.baidu.com&type=1&_=' + Date.now();
-    const r = await fetchTimeout(url, {
-      cache:'no-store',
-      credentials:'omit',
-      headers:{'accept':'application/dns-json'}
-    }, 9000);
-    const ms = Math.round(performance.now() - t0);
-    if(!r.ok) throw new Error('HTTP ' + r.status);
-    const j = await r.json();
-    if(j.Status !== 0) throw new Error('DNS 状态 ' + j.Status);
-    const n = (j.Answer || []).filter(function(x){ return x.type === 1; }).length;
-    return {ms:ms, n:n};
-  }
-
-  function renderDoh(settled){
-    if(settled.status === 'rejected'){
-      const msg = errMsg(settled.reason);
-      setBadge(el.badgeDoh, '不可达', 'err');
-      el.dohState.textContent = '失败：' + msg;
-      el.dohMs.textContent = '—';
-      return {ok:false, error:msg};
-    }
-    const r = settled.value;
-    setBadge(el.badgeDoh, '可达', 'ok');
-    el.dohState.textContent = '正常（A 记录 ' + r.n + ' 条）';
-    el.dohMs.textContent = r.ms + ' ms';
-    return {ok:true, ms:r.ms, n:r.n};
-  }
-
-  /* ---------- 汇总 ---------- */
-
-  function renderSummary(ex, dr){
-    let level = 'ok';
-    let text = '';
-    if(ex.ok && ex.level === 'ok'){
-      if(dr.ok){
-        text = '主用阿里 DoH 生效：解析出口为阿里 DNS，DoH 节点可达（' + dr.ms + ' ms）。';
-      }else{
-        level = 'warn';
-        text = '解析出口为阿里 DNS，但 DoH 节点实测失败，可稍后点“重新检测”。';
-      }
-    }else if(ex.ok && ex.level === 'warn'){
-      level = 'warn';
-      text = ex.badge === '其他公共 DNS'
-        ? ('当前解析走的是 ' + ex.who + '，不是主用阿里 DoH。若你装的是对应备选包，属于正常。')
-        : ('检测到解析器 ' + ex.ip + '（' + (ex.geo || '归属未知') + '），未能识别其归属。');
-    }else if(ex.ok && ex.level === 'err'){
-      level = 'err';
-      text = '当前解析走的是 ' + ex.who + ' —— DoH 看起来没有生效，请按下方“结果怎么看”排查。';
-    }else if(!ex.ok && dr.ok){
-      level = 'warn';
-      text = '解析出口检测失败（' + ex.error + '），但阿里 DoH 节点可达（' + dr.ms + ' ms）。点“重新检测”再试一次。';
-    }else{
-      level = 'err';
-      text = '两项检测都失败了，请检查手机网络后重试。';
-    }
-
-    el.summary.textContent = text;
-    el.summary.className = 'summary ' + level;
-    el.summary.hidden = false;
-  }
-
-  function buildReport(ex, dr){
-    const lines = ['lishihai66.cc.cd DNS 检测 · ' + fmtNow()];
-    if(ex.ok){
-      lines.push('解析出口：' + ex.ip + '（' + (ex.geo || '归属未知') + '）→ ' + ex.who);
-    }else{
-      lines.push('解析出口：检测失败（' + ex.error + '）');
-    }
-    if(dr.ok){
-      lines.push('阿里 DoH 节点：可达，' + dr.ms + ' ms');
-    }else{
-      lines.push('阿里 DoH 节点：不可达（' + dr.error + '）');
-    }
-    lines.push('页面：https://lishihai66.cc.cd/');
-    lastReport = lines.join('\n');
-  }
-
-  async function runAll(){
-    if(running) return;
-    running = true;
-
-    el.btnRun.disabled = true;
-    el.btnRun.classList.add('loading');
-    el.btnRunTxt.textContent = '检测中…';
-    el.summary.hidden = true;
-    el.copyBtn.hidden = true;
-    el.stamp.textContent = '';
-
-    setBadge(el.badgeExit, '检测中…', '');
-    setBadge(el.badgeDoh, '检测中…', '');
-    el.exitIp.textContent = '…';
-    el.exitGeo.textContent = '…';
-    el.exitWho.textContent = '…';
-    el.exitDesc.textContent = '正在通过 EDNS 查看当前解析出口…';
-    el.dohState.textContent = '…';
-    el.dohMs.textContent = '…';
-
-    const results = await Promise.allSettled([checkExit(), checkDoh()]);
-    const ex = renderExit(results[0]);
-    const dr = renderDoh(results[1]);
-    renderSummary(ex, dr);
-
-    el.stamp.textContent = '最后检测：' + fmtNow();
-    el.copyBtn.hidden = false;
-    buildReport(ex, dr);
-
-    el.btnRunTxt.textContent = '重新检测';
-    el.btnRun.classList.remove('loading');
-    el.btnRun.disabled = false;
-    running = false;
-  }
-
-  /* ---------- 复制结果 ---------- */
-
-  function toast(msg){
-    el.toast.textContent = msg;
-    el.toast.classList.add('show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function(){ el.toast.classList.remove('show'); }, 1800);
-  }
-
-  async function copyReport(){
-    if(!lastReport) return;
-    try{
-      await navigator.clipboard.writeText(lastReport);
-      toast('已复制检测结果');
-    }catch(e){
-      try{
-        const ta = document.createElement('textarea');
-        ta.value = lastReport;
-        ta.setAttribute('readonly', '');
-        ta.style.position = 'fixed';
-        ta.style.top = '-1000px';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        ta.setSelectionRange(0, ta.value.length);
-        const ok = document.execCommand('copy');
-        document.body.removeChild(ta);
-        toast(ok ? '已复制检测结果' : '复制失败，请长按选择文本');
-      }catch(e2){
-        toast('复制失败，请长按选择文本');
-      }
-    }
-  }
-
-  /* ---------- 3. 解析查询 ---------- */
-
-  function normalizeDomain(input){
-    let s = (input || '').trim();
-    if(!s) return '';
-    try{
-      const hasScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(s);
-      const u = new URL(hasScheme ? s : 'http://' + s);
-      let h = (u.hostname || '').replace(/\.+$/, '').toLowerCase();
-      if(!h || h.length > 253 || h.indexOf('.') < 0) return '';
-      if(!/^[a-z0-9.\-]+$/.test(h)) return '';
-      if(/(^|\.)-|-(\.|$)/.test(h)) return '';
-      return h;
-    }catch(e){
-      return '';
-    }
-  }
-
-  function addQItem(kind, type, data, meta){
-    const row = document.createElement('div');
-    row.className = 'qitem' + (kind ? ' q' + kind : '');
-    const tag = document.createElement('span');
-    tag.className = 'qtype';
-    tag.textContent = type;
-    const body = document.createElement('div');
-    body.className = 'qbody';
-    const val = document.createElement('div');
-    val.className = 'qdata';
-    val.textContent = data;
-    body.appendChild(val);
-    if(meta){
-      const sub = document.createElement('div');
-      sub.className = 'qsub';
-      sub.textContent = meta;
-      body.appendChild(sub);
-    }
-    row.appendChild(tag);
-    row.appendChild(body);
-    el.qResult.appendChild(row);
-  }
-
-  function renderQueryResult(j, typeLabel){
-    el.qResult.innerHTML = '';
-    const st = j.Status;
-    if(st !== 0){
-      const msg = st === 3 ? '域名不存在（NXDOMAIN）'
-        : st === 2 ? '解析失败（SERVFAIL）'
-        : st === 5 ? '查询被拒绝（REFUSED）'
-        : ('DNS 状态码 ' + st);
-      addQItem('err', typeLabel, msg, '');
-      return;
-    }
-    const ans = Array.isArray(j.Answer) ? j.Answer : [];
-    if(!ans.length){
-      addQItem('empty', typeLabel, '没有该类型的记录（NOERROR）', '');
-      return;
-    }
-    ans.forEach(function(a){
-      addQItem('', TYPE_NAME[a.type] || String(a.type), String(a.data),
-        (a.name || '') + ' · TTL ' + (a.TTL != null ? a.TTL : '—'));
-    });
-  }
-
-  async function runQuery(ev){
-    if(ev) ev.preventDefault();
-    const name = normalizeDomain(el.qName.value);
-    if(!name){
-      el.qMeta.textContent = '请输入有效的域名，例如 example.com';
-      el.qMeta.style.color = 'var(--err)';
-      el.qResult.innerHTML = '';
-      return;
-    }
-    el.qMeta.style.color = '';
-    el.qName.value = name;
-    const type = el.qType.value;
-    const typeLabel = TYPE_NAME[type] || type;
-
-    el.qMeta.textContent = '查询中…';
-    el.qResult.innerHTML = '';
-    try{
-      const t0 = performance.now();
-      const url = 'https://dns.alidns.com/resolve?name=' + encodeURIComponent(name) + '&type=' + type + '&_=' + Date.now();
-      const r = await fetchTimeout(url, {cache:'no-store', credentials:'omit', headers:{'accept':'application/dns-json'}}, 9000);
-      const ms = Math.round(performance.now() - t0);
-      if(!r.ok) throw new Error('HTTP ' + r.status);
-      const j = await r.json();
-      el.qMeta.textContent = name + ' · ' + typeLabel + ' · ' + ms + ' ms · 通过阿里 DoH 查询';
-      renderQueryResult(j, typeLabel);
-    }catch(e){
-      el.qMeta.textContent = '查询失败：' + errMsg(e);
-      el.qMeta.style.color = 'var(--err)';
-    }
-  }
-
-  /* ---------- 事件绑定 ---------- */
-
-  el.btnRun.addEventListener('click', runAll);
-  el.copyBtn.addEventListener('click', copyReport);
-  el.qForm.addEventListener('submit', runQuery);
-
-  window.addEventListener('load', function(){
-    setTimeout(function(){ runAll(); }, 120);
-  });
-})();
-</script>
+<div class="toast" id="toast"></div>
 </body>
 </html>
