@@ -1,79 +1,101 @@
 window.HAIGE_PROFILE_GROUPS = [
   {
-    id: 'mainland', icon: '🇨🇳', title: '国内与全球线路', subtitle: '主用与备用分开；不要把多份配置同时当成融合负载均衡。',
-    items: [
+    title: '🇨🇳 国内线路',
+    subtitle: '广东东莞日常优先测试；实际延迟以你的运营商为准。',
+    profiles: [
       {
-        name: '阿里 · 均衡回退', emoji: '✅', file: 'profiles/alidns-balanced.mobileconfig',
-        tags: ['IPv4＋IPv6', '允许失败回退'], status: 'good', badge: '当前首选',
-        summary: 'DoH 加密，保留双栈；特定失败场景可回退系统 DNS，优先减少断网风险。',
-        url: 'https://dns.alidns.com/dns-query', addresses: '223.5.5.5 · 223.6.6.6 · 2400:3200::1 · 2400:3200:baba::1',
-        verification: '官方端点已核对；当前云主机两条 IPv4 DoH 查询通过。IPv6 因测试环境无出口，未做实连。'
+        icon: '✅', title: '阿里 · 均衡回退', provider: 'AliDNS · 推荐日常使用',
+        file: 'profiles/alidns-balanced.mobileconfig', url: 'https://dns.alidns.com/dns-query',
+        addresses: ['223.5.5.5', '223.6.6.6', '2400:3200::1', '2400:3200:baba::1'],
+        tags: ['DoH', '2×IPv4', '2×IPv6'], mode: '允许失败回退',
+        description: '兼顾国内访问与断网风险；DoH 不可用时允许系统回退默认 DNS。',
+        test: '当前云主机两条 IPv4 的标准 DoH 查询均通过；未在你的手机实测。', testClass: 'good',
+        official: 'https://www.alidns.com/knowledge?mobile=2&type=SETTING_DOCS'
       },
       {
-        name: '阿里 · 严格加密', emoji: '🔒', file: 'profiles/alidns-strict.mobileconfig',
-        tags: ['IPv4＋IPv6', '禁止明文回退'], status: 'warn', badge: '严格模式',
-        summary: '同一阿里双栈节点，但禁止主动失败回退；节点不可达时可能暂时无法联网。',
-        url: 'https://dns.alidns.com/dns-query', addresses: '223.5.5.5 · 223.6.6.6 · 2400:3200::1 · 2400:3200:baba::1',
-        verification: 'IPv4 DoH 云端查询通过；IPv6 未实连。东莞本地延迟仍需你的手机实测。'
+        icon: '🔒', title: '阿里 · 严格加密', provider: 'AliDNS · 禁止明文回退',
+        file: 'profiles/alidns-strict.mobileconfig', url: 'https://dns.alidns.com/dns-query',
+        addresses: ['223.5.5.5', '223.6.6.6', '2400:3200::1', '2400:3200:baba::1'],
+        tags: ['DoH', '2×IPv4', '2×IPv6'], mode: '禁止失败回退',
+        description: '与推荐配置使用相同节点，但 DoH 失败时不主动回落到系统默认 DNS。',
+        test: '当前云主机两条 IPv4 的标准 DoH 查询均通过；严格模式存在断网风险。', testClass: 'warn',
+        official: 'https://www.alidns.com/knowledge?mobile=2&type=SETTING_DOCS'
       },
       {
-        name: '腾讯 DNSPod', emoji: '🇨🇳', file: 'profiles/dnspod.mobileconfig',
-        tags: ['2×IPv4', '允许失败回退'], status: 'good', badge: '国内备用',
-        summary: '国内备用线路；只打包官方两条 IPv4，没有虚构 IPv6 地址。',
-        url: 'https://doh.pub/dns-query', addresses: '1.12.12.12 · 120.53.53.53',
-        verification: '当前云主机两条 IPv4 DoH 查询通过。未配置 IPv6 不代表设备会失去 IPv6 上网能力。'
-      },
-      {
-        name: 'Cloudflare · 无过滤', emoji: '🌐', file: 'profiles/cloudflare-unfiltered.mobileconfig',
-        tags: ['IPv4＋IPv6', '允许失败回退'], status: 'warn', badge: '全球备用',
-        summary: '公共无过滤线路，双栈 DoH；在广东的实际连通性和延迟取决于你的本地线路。',
-        url: 'https://cloudflare-dns.com/dns-query', addresses: '1.1.1.1 · 1.0.0.1 · 2606:4700:4700::1111 · 2606:4700:4700::1001',
-        verification: '当前云主机测试未通过，因此不标为“已验证可用”；这也不等于你的网络一定不可用。'
+        icon: '🐧', title: '腾讯 DNSPod', provider: 'DNSPod · 国内备用',
+        file: 'profiles/dnspod.mobileconfig', url: 'https://doh.pub/dns-query',
+        addresses: ['1.12.12.12', '120.53.53.53'],
+        tags: ['DoH', '2×IPv4'], mode: '允许失败回退',
+        description: '国内备用线路；此配置只含 IPv4 入口，不冒充双栈 DoH。',
+        test: '当前云主机两条 IPv4 的标准 DoH 查询均通过；未在你的手机实测。', testClass: 'good',
+        official: 'https://www.dnspod.cn/Products/publicdns'
       }
     ]
   },
   {
-    id: 'overseas', icon: '🌏', title: '境外地区线路', subtitle: '香港、日本东京、美国洛杉矶均为严格 DoH；节点故障时可能断网。',
-    items: [
+    title: '🌍 全球与地区节点',
+    subtitle: '用于切换测试，不承诺在东莞你的网络中一定可用。',
+    profiles: [
       {
-        name: '香港 · dnscry.pt', emoji: '🇭🇰', file: 'profiles/hong-kong.mobileconfig',
-        tags: ['IPv4＋IPv6', '禁止明文回退'], status: 'warn', badge: '香港 hkg02',
-        summary: '香港地区 DoH 双栈。服务商声明无日志、无主动过滤；这是服务商政策，不是本站独立审计。',
-        url: 'https://hkg02.dnscry.pt/dns-query', addresses: '216.250.97.148 · 2406:ef80:1:2173::b5f',
-        verification: '节点地址与官方 hkg02 页面一致；当前云主机请求返回 HTTP 503，东莞实网可用性未验证。'
+        icon: '☁️', title: 'Cloudflare · 无过滤', provider: '1.1.1.1 · 全球 Anycast',
+        file: 'profiles/cloudflare-unfiltered.mobileconfig', url: 'https://cloudflare-dns.com/dns-query',
+        addresses: ['1.1.1.1', '1.0.0.1', '2606:4700:4700::1111', '2606:4700:4700::1001'],
+        tags: ['DoH', '2×IPv4', '2×IPv6'], mode: '允许失败回退',
+        description: '标准无过滤线路；Anycast 自动分配节点，不保证固定国家或地区。',
+        test: '当前云主机测试未通过；不代表你的手机网络也不可用。', testClass: 'warn',
+        official: 'https://developers.cloudflare.com/1.1.1.1/'
       },
       {
-        name: '日本东京 · dnscry.pt', emoji: '🇯🇵', file: 'profiles/tokyo-japan.mobileconfig',
-        tags: ['IPv4＋IPv6', '禁止明文回退'], status: 'warn', badge: '东京 tyo03',
-        summary: '日本东京 DoH 双栈；适合需要明确东京节点的场景，不承诺比国内线路更快。',
-        url: 'https://tyo03.dnscry.pt/dns-query', addresses: '45.67.86.123 · 2606:fc40:4002:d::a',
-        verification: '节点地址与官方 tyo03 页面一致；当前云主机请求返回 HTTP 503，未通过实网验收。'
+        icon: '🇭🇰', title: '香港 · dnscry.pt', provider: 'hkg02 · 官方香港独立节点',
+        file: 'profiles/hong-kong.mobileconfig', url: 'https://hkg02.dnscry.pt/dns-query',
+        addresses: ['216.250.97.148', '2406:ef80:1:2173::b5f'],
+        tags: ['DoH', 'IPv4', 'IPv6'], mode: '禁止失败回退',
+        description: '固定香港节点；服务商声明不存查询日志、不主动过滤并支持 DNSSEC。',
+        test: '官方地址与 DNS 记录一致；当前云主机返回 503，未在手机实测。', testClass: 'warn',
+        official: 'https://www.dnscry.pt/public-resolvers/hkg02'
       },
       {
-        name: '美国洛杉矶 · dnscry.pt', emoji: '🇺🇸', file: 'profiles/los-angeles-us.mobileconfig',
-        tags: ['IPv4＋IPv6', '禁止明文回退'], status: 'warn', badge: '洛杉矶 lax01',
-        summary: '美国洛杉矶 DoH 双栈；跨境物理距离较远，不把地区名称当成速度保证。',
-        url: 'https://lax01.dnscry.pt/dns-query', addresses: '104.156.154.11 · 2602:f7f8:7:d::a',
-        verification: '节点地址与官方 lax01 页面一致；当前云主机请求返回 HTTP 503，未通过实网验收。'
+        icon: '🇯🇵', title: '日本东京 · dnscry.pt', provider: 'tyo03 · 官方东京独立节点',
+        file: 'profiles/tokyo-japan.mobileconfig', url: 'https://tyo03.dnscry.pt/dns-query',
+        addresses: ['45.67.86.123', '2606:fc40:4002:d::a'],
+        tags: ['DoH', 'IPv4', 'IPv6'], mode: '禁止失败回退',
+        description: '固定东京节点；适合与香港线路交叉测试延迟和可用性。',
+        test: '官方地址与 DNS 记录一致；当前云主机返回 503，未在手机实测。', testClass: 'warn',
+        official: 'https://www.dnscry.pt/public-resolvers/tyo03'
+      },
+      {
+        icon: '🇺🇸', title: '美国洛杉矶 · dnscry.pt', provider: 'lax01 · 官方洛杉矶独立节点',
+        file: 'profiles/los-angeles-us.mobileconfig', url: 'https://lax01.dnscry.pt/dns-query',
+        addresses: ['104.156.154.11', '2602:f7f8:7:d::a'],
+        tags: ['DoH', 'IPv4', 'IPv6'], mode: '禁止失败回退',
+        description: '固定洛杉矶节点；从东莞使用时通常需要重点观察延迟与稳定性。',
+        test: '官方地址与 DNS 记录一致；当前云主机返回 503，未在手机实测。', testClass: 'warn',
+        official: 'https://www.dnscry.pt/public-resolvers/lax01'
       }
     ]
   },
   {
-    id: 'archive', icon: '🗄️', title: '历史归档 · 暂不建议安装', subtitle: '保留你之前的文件便于追溯，但当前复核未通过，不用“纯净版”标签暗示现在仍可用。',
-    items: [
+    title: '🗄️ 历史归档',
+    subtitle: '仅用于保存你之前的整套配置，当前复核未通过，不建议安装。',
+    archived: true,
+    profiles: [
       {
-        name: 'OneDNS · 纯净旧版', emoji: '🗄️', file: 'profiles/onedns-pure.mobileconfig',
-        tags: ['历史双栈地址', '允许失败回退'], status: 'bad', badge: '当前不推荐',
-        summary: '旧版归档。主机名当前 DNS 记录与旧文件不一致，云端 DoH 复核也未通过。',
-        url: 'https://doh-pure.onedns.net/dns-query', addresses: '117.50.10.10 · 52.80.52.52 · 2400:7fc0:849e:200::8 · 2404:c2c0:85d8:901::8',
-        verification: '旧 IPv4 云端查询返回 503；主机名当前解析结果未返回文件中的旧 IPv6。只作归档，不作推荐。'
+        icon: '🧭', title: 'OneDNS · 纯净版', provider: '旧版备选 · 当前不推荐',
+        file: 'profiles/onedns-pure.mobileconfig', url: 'https://doh-pure.onedns.net/dns-query',
+        addresses: ['117.50.10.10', '52.80.52.52', '2400:7fc0:849e:200::8', '2404:c2c0:85d8:901::8'],
+        tags: ['DoH', '历史双栈地址'], mode: '允许失败回退',
+        description: '保留旧配置作归档；当前主机名 DNS 记录已变化，不能继续当作已验证主力。',
+        test: '当前云主机查询未通过，且主机名当前未返回文件中的 IPv6 地址。', testClass: 'bad',
+        official: 'https://onedns.net/personal'
       },
       {
-        name: 'AdGuard · 无过滤旧版', emoji: '🗄️', file: 'profiles/adguard-unfiltered.mobileconfig',
-        tags: ['历史双栈地址', '允许失败回退'], status: 'bad', badge: '当前不推荐',
-        summary: '旧版归档。使用的 dns-unfiltered 主机名当前未正常解析，云端查询未通过。',
-        url: 'https://dns-unfiltered.adguard-dns.com/dns-query', addresses: '94.140.14.140 · 94.140.14.141 · 2a10:50c0::1:ff · 2a10:50c0::2:ff',
-        verification: '旧主机名当前未正常解析，两个旧 IPv4 的云端 DoH 查询均返回 503；不要将它视为当前可用配置。'
+        icon: '🛡️', title: 'AdGuard · 无过滤旧版', provider: '旧版备选 · 当前不推荐',
+        file: 'profiles/adguard-unfiltered.mobileconfig', url: 'https://dns-unfiltered.adguard-dns.com/dns-query',
+        addresses: ['94.140.14.140', '94.140.14.141', '2a10:50c0::1:ff', '2a10:50c0::2:ff'],
+        tags: ['DoH', '历史双栈地址'], mode: '允许失败回退',
+        description: '保留旧配置作归档；旧主机名当前无法正常解析，不建议继续安装使用。',
+        test: '旧主机名当前未正常解析，两个 IPv4 的云端 DoH 查询均未通过。', testClass: 'bad',
+        official: 'https://adguard-dns.io/en/public-dns.html'
       }
     ]
   }

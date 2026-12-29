@@ -44,119 +44,152 @@
     $('downloadSpeed').textContent = '—';
     $('uploadSpeed').textContent = '—';
     $('speedLatency').textContent = '—';
-    $('speedRaw').textContent = '尚未测速';
-    $('speedState').textContent = '按需测速';
-    $('speedPhase').textContent = '点一下，测当前网络';
+    $('speedState').textContent = '测速中';
+    $('speedStage').textContent = '准备测量延迟';
+    $('speedNote').textContent = '正在使用真实网络流量，请暂停其他大型下载。测速期间请不要切换 VPN 或网络。';
   }
-  function paintDownload(bytes, started) {
-    const now = performance.now();
-    if (now - lastPaint < 100) return;
-    lastPaint = now;
-    const elapsed = Math.max((now - started) / 1000, .001);
-    const mbps = bytes * 8 / elapsed / 1000000;
-    if (finite(mbps)) {
-      updateGauge(mbps);
-      $('downloadSpeed').textContent = formatSpeed(mbps);
-      $('speedPhase').textContent = '正在接收测速数据…';
+  function onProgress(data) {
+    const value = data || {};
+    if (finite(value.latencyMs) && value.latencyMs >= 0) $('speedLatency').textContent = Math.round(value.latencyMs).toString();
+    if (finite(value.mbps)) updateGauge(value.mbps);
+    if (value.stage === 'latency') $('speedStage').textContent = '正在测量延迟';
+    if (value.stage === 'download') {
+      $('speedStage').textContent = '⬇️ 下载测速' + (finite(value.bytes) ? ' · ' + (value.bytes / 1000000).toFixed(1) + ' MB' : '');
+      if (finite(value.mbps)) $('downloadSpeed').textContent = formatSpeed(value.mbps);
+    }
+    if (value.stage === 'upload') {
+      $('speedStage').textContent = '⬆️ 上传测速';
+      if (finite(value.mbps)) $('uploadSpeed').textContent = formatSpeed(value.mbps);
+    }
+  }
+  function onResult(data) {
+    const result = data || {};
+    const download = finite(result.downloadMbps) ? result.downloadMbps : NaN;
+    const upload = finite(result.uploadMbps) ? result.uploadMbps : NaN;
+    const latency = finite(result.latencyMs) ? result.latencyMs : NaN;
+    $('downloadSpeed').textContent = finite(download) && download >= 0 ? formatSpeed(download) : '失败';
+    $('uploadSpeed').textContent = finite(upload) && upload >= 0 ? formatSpeed(upload) : '失败';
+    $('speedLatency').textContent = finite(latency) && latency >= 0 ? Math.round(latency).toString() : '—';
+    updateGauge(result.ok && finite(download) ? download : 0);
+    if (result.ok) {
+      $('speedState').textContent = result.partial ? '⚠️ 部分完成' : '✅ 测速完成';
+      $('speedStage').textContent = result.partial ? '部分项目未成功' : '本次下载速度';
+    } else {
+      $('speedState').textContent = '😞 测速失败';
+      $('speedStage').textContent = '未取得有效下载速度';
+    }
+    const pieces = [];
+    if (finite(result.bytesDownloaded)) pieces.push('下载 ' + (result.bytesDownloaded / 1000000).toFixed(1) + ' MB');
+    if (finite(result.bytesUploaded)) pieces.push('上传 ' + (result.bytesUploaded / 1000000).toFixed(1) + ' MB');
+    if (result.error) pieces.push(String(result.error));
+    pieces.push('结果为当前链路的单次估算值，不等于运营商签约带宽。');
+    $('speedNote').textContent = pieces.join(' · ');
+    setRunning(false);
+  }
+
+  async function request(url, options, timeoutMs) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      return await fetch(url, Object.assign({ cache: 'no-store', credentials: 'omit', signal: controller.signal }, options || {}));
+    } finally {
+      clearTimeout(timer);
     }
   }
   async function measureLatency() {
     const values = [];
-    const errors = [];
     for (let i = 0; i < 3; i++) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 10000);
       const started = performance.now();
       try {
-        const response = await fetch(SPEED_BASE + '/__down?bytes=0&_=' + started, { cache: 'no-store', signal: controller.signal });
+        const response = await request(SPEED_BASE + '/__down?bytes=0&_=' + Date.now() + '-' + i, {}, 12000);
         if (!response.ok) throw new Error('HTTP ' + response.status);
         await response.arrayBuffer();
-        values.push(Math.round(performance.now() - started));
-      } catch (error) { errors.push(error.name === 'AbortError' ? '请求超时' : '请求失败'); }
-      finally { clearTimeout(timer); }
+        values.push(performance.now() - started);
+        onProgress({ stage: 'latency', latencyMs: values[values.length - 1] });
+      } catch (_) { /* A later valid sample can still be used. */ }
     }
+    if (!values.length) return null;
     values.sort((a, b) => a - b);
-    return { medianMs: values.length ? values[Math.floor(values.length / 2)] : null, samplesMs: values, errors };
+    return values[Math.floor(values.length / 2)];
   }
   async function measureDownload() {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 30000);
     const started = performance.now();
-    let bytes = 0;
-    try {
-      const response = await fetch(SPEED_BASE + '/__down?bytes=' + DOWNLOAD_BYTES + '&_=' + started, { cache: 'no-store', signal: controller.signal });
-      if (!response.ok) throw new Error('HTTP ' + response.status);
-      const total = Number(response.headers.get('Content-Length')) || DOWNLOAD_BYTES;
-      if (response.body && response.body.getReader) {
-        const reader = response.body.getReader();
-        while (true) {
-          const chunk = await reader.read();
-          if (chunk.done) break;
-          bytes += chunk.value.byteLength;
-          paintDownload(bytes, started);
+    const response = await request(SPEED_BASE + '/__down?bytes=' + DOWNLOAD_BYTES + '&_=' + Date.now(), {}, 120000);
+    if (!response.ok) throw new Error('下载端点 HTTP ' + response.status);
+    let received = 0;
+    if (response.body && response.body.getReader) {
+      const reader = response.body.getReader();
+      while (true) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        received += chunk.value.byteLength;
+        const now = performance.now();
+        if (now - lastPaint >= 120) {
+          lastPaint = now;
+          onProgress({ stage: 'download', bytes: received, mbps: received * 8 / Math.max(now - started, 1) / 1000 });
         }
-      } else {
-        const buffer = await response.arrayBuffer();
-        bytes = buffer.byteLength;
       }
-      const seconds = (performance.now() - started) / 1000;
-      if (!bytes || !finite(seconds) || seconds <= 0) throw new Error('未收到有效测速数据');
-      return { ok: true, bytes, totalBytes: total, seconds, mbps: bytes * 8 / seconds / 1000000 };
-    } catch (error) {
-      return { ok: false, bytes, seconds: (performance.now() - started) / 1000, error: error.name === 'AbortError' ? '下载测速超时' : '下载测速失败：' + (error.message || '网络或 CORS 错误') };
-    } finally { clearTimeout(timer); }
+    } else {
+      const buffer = await response.arrayBuffer();
+      received = buffer.byteLength;
+    }
+    const expected = Number(response.headers.get('Content-Length') || 0);
+    if (!received || (expected > 0 && received < expected)) throw new Error('下载数据不完整');
+    const elapsedMs = Math.max(performance.now() - started, 1);
+    const mbps = received * 8 / elapsedMs / 1000;
+    onProgress({ stage: 'download', bytes: received, mbps });
+    return { mbps, bytes: received, elapsedMs };
   }
   async function measureUpload() {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 30000);
+    onProgress({ stage: 'upload' });
+    const payload = new Blob([new Uint8Array(UPLOAD_BYTES)]);
     const started = performance.now();
-    try {
-      const response = await fetch(SPEED_BASE + '/__up', { method: 'POST', body: new Uint8Array(UPLOAD_BYTES), cache: 'no-store', signal: controller.signal });
-      if (!response.ok) throw new Error('HTTP ' + response.status);
-      await response.text();
-      const seconds = (performance.now() - started) / 1000;
-      if (!finite(seconds) || seconds <= 0) throw new Error('计时无效');
-      return { ok: true, bytes: UPLOAD_BYTES, seconds, mbps: UPLOAD_BYTES * 8 / seconds / 1000000 };
-    } catch (error) {
-      return { ok: false, seconds: (performance.now() - started) / 1000, error: error.name === 'AbortError' ? '上传测速超时' : '上传测速失败：' + (error.message || '网络或 CORS 错误') };
-    } finally { clearTimeout(timer); }
+    const response = await request(SPEED_BASE + '/__up', { method: 'POST', body: payload }, 60000);
+    if (!response.ok) throw new Error('上传端点 HTTP ' + response.status);
+    await response.text();
+    const elapsedMs = Math.max(performance.now() - started, 1);
+    const mbps = UPLOAD_BYTES * 8 / elapsedMs / 1000;
+    onProgress({ stage: 'upload', bytes: UPLOAD_BYTES, mbps });
+    return { mbps, bytes: UPLOAD_BYTES, elapsedMs };
   }
-  async function run() {
+  async function runBrowserSpeedTest() {
+    const errors = [];
+    let latency = null, download = null, upload = null;
+    try { latency = await measureLatency(); } catch (_) { errors.push('延迟未测得'); }
+    if (latency === null && !errors.includes('延迟未测得')) errors.push('延迟未测得');
+    try { download = await measureDownload(); } catch (error) { errors.push('下载：' + String(error.message || error)); }
+    try { upload = await measureUpload(); } catch (error) { errors.push('上传：' + String(error.message || error)); }
+    onResult({
+      ok: !!download,
+      partial: !!download && (!upload || latency === null),
+      downloadMbps: download ? download.mbps : null,
+      uploadMbps: upload ? upload.mbps : null,
+      latencyMs: latency,
+      bytesDownloaded: download ? download.bytes : 0,
+      bytesUploaded: upload ? upload.bytes : 0,
+      error: errors.join('；')
+    });
+  }
+  function start() {
     if (running) return;
-    if ($('scanButton').disabled || $('deepScanButton').disabled) return speedToast('请先等待 DNS 检测完成');
+    if ($('scanButton').disabled || $('deepScanButton').disabled) return speedToast('请先等待网络检测完成');
+    reset();
     setRunning(true);
-    $('speedState').textContent = '正在测速';
-    $('downloadSpeed').textContent = '—';
-    $('uploadSpeed').textContent = '—';
-    $('speedLatency').textContent = '—';
-    updateGauge(0);
-    const report = { generatedAtMs: Date.now(), endpoint: 'Cloudflare Speed / HTTPS', requestedDownloadBytes: DOWNLOAD_BYTES, requestedUploadBytes: UPLOAD_BYTES };
-    try {
-      $('speedPhase').textContent = '① 测量 HTTPS 往返（3 次）…';
-      report.latency = await measureLatency();
-      $('speedLatency').textContent = report.latency.medianMs === null ? '失败' : report.latency.medianMs;
-      $('speedPhase').textContent = '② 下载 20 MB 测速数据…';
-      report.download = await measureDownload();
-      if (report.download.ok) {
-        updateGauge(report.download.mbps);
-        $('downloadSpeed').textContent = formatSpeed(report.download.mbps);
-      } else {
-        updateGauge(0);
-        $('downloadSpeed').textContent = '失败';
-      }
-      $('speedPhase').textContent = '③ 上传 1 MB 测速数据…';
-      report.upload = await measureUpload();
-      $('uploadSpeed').textContent = report.upload.ok ? formatSpeed(report.upload.mbps) : '失败';
-      report.ok = report.download.ok && report.upload.ok;
-      report.limitations = ['HTTP 应用层吞吐量，不等于宽带签约速率或 ICMP Ping', '浏览器上传不开放原生进度事件', '测速端点不是 DNS 出口证明'];
-      $('speedRaw').textContent = JSON.stringify(report, null, 2);
-      $('speedState').textContent = report.ok ? '✅ 测速完成' : '⚠️ 测速失败 / 部分完成';
-      $('speedPhase').textContent = report.ok ? '本次测速完成，可再测一次对照' : '请更换网络后重试；失败项不填假数据';
-      if (report.ok) speedToast('测速完成 🚀');
-      else speedToast('部分测速未成功，已如实标注');
-    } finally { setRunning(false); }
+    if (window.Android && typeof window.Android.startSpeedTest === 'function') {
+      try { window.Android.startSpeedTest(); }
+      catch (error) { onResult({ ok: false, error: '无法启动原生测速：' + String(error.message || error) }); }
+    } else {
+      runBrowserSpeedTest().catch(error => onResult({ ok: false, error: String(error.message || error) }));
+    }
   }
-  window.HaigeSpeedUI = { isRunning: () => running };
-  reset();
-  $('speedButton').addEventListener('click', run);
+  function parseCallback(value, callback) {
+    try { callback(typeof value === 'string' ? JSON.parse(value) : value); }
+    catch (error) { onResult({ ok: false, error: '测速结果解析失败：' + String(error.message || error) }); }
+  }
+
+  window.HaigeSpeedUI = { start, onProgress, onResult, isRunning: () => running };
+  window.onSpeedProgress = value => parseCallback(value, onProgress);
+  window.onSpeedResult = value => parseCallback(value, onResult);
+  $('speedButton').addEventListener('click', start);
+  updateGauge(0);
 })();

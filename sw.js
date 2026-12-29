@@ -1,7 +1,7 @@
-const CACHE = 'haige-dns-hub-v1.0.0';
+const CACHE = 'haige-dns-hub-v1.1.0';
 const SHELL = [
   './', './index.html', './styles.css', './apple.css', './hub.css',
-  './app.js', './speed.js', './profiles.js', './hub.js', './manifest.webmanifest',
+  './app.js', './speed.js', './profiles.js', './hub.js', './profile-inspector.js', './manifest.webmanifest',
   './icons/favicon.png', './icons/icon-192.png', './icons/icon-512.png',
   './icons/apple-touch-icon.png'
 ];

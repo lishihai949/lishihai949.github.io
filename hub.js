@@ -1,40 +1,51 @@
 (function () {
   'use strict';
   const $ = id => document.getElementById(id);
-  const groups = window.HAIGE_PROFILE_GROUPS || [];
-  const recommended = groups[0] && groups[0].items[0];
+  const esc = value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
-  function esc(value) {
-    return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  function profileCard(profile, archived) {
+    const tags = profile.tags.map(tag => '<span class="tag blue">' + esc(tag) + '</span>').join('');
+    const addresses = profile.addresses.map(esc).join('<br>');
+    return '<article class="profile-card' + (archived ? ' archived' : '') + '">' +
+      '<div class="profile-head"><div class="profile-icon">' + esc(profile.icon) + '</div><div class="profile-heading"><h3>' + esc(profile.title) + '</h3><div class="profile-provider">' + esc(profile.provider) + '</div></div></div>' +
+      '<div class="pills">' + tags + '</div>' +
+      '<p class="profile-description">' + esc(profile.description) + '</p>' +
+      '<div class="profile-mode"><strong>回退策略：</strong>' + esc(profile.mode) + '</div>' +
+      '<a class="install-button" href="' + esc(profile.file) + '">Safari 下载</a>' +
+      '<details class="profile-tech"><summary>技术详情与验证状态</summary><div class="tech-body">' +
+      '<div class="tech-label">DoH URL</div><div class="tech-value">' + esc(profile.url) + '</div>' +
+      '<div class="tech-label">ServerAddresses</div><div class="tech-value">' + addresses + '</div>' +
+      '<p class="profile-test ' + esc(profile.testClass) + '">' + esc(profile.test) + '</p>' +
+      '<div class="source-links"><a href="' + esc(profile.official) + '" target="_blank" rel="noopener noreferrer">官方来源 ↗</a></div>' +
+      '</div></details></article>';
   }
-  function profileCard(profile) {
-    const tags = profile.tags.map(tag => `<span class="tag">${esc(tag)}</span>`).join('');
-    return `<article class="card profile-card ${esc(profile.status)}">
-      <div class="profile-head"><span class="profile-emoji">${esc(profile.emoji)}</span><div class="profile-title"><h3>${esc(profile.name)}</h3><span class="profile-badge ${esc(profile.status)}">${esc(profile.badge)}</span></div></div>
-      <p class="profile-summary">${esc(profile.summary)}</p>
-      <div class="pills">${tags}</div>
-      <details><summary>🔐 端点、地址与验证边界</summary><div class="kv"><div class="k">DoH URL</div><div class="v">${esc(profile.url)}</div><div class="k">服务器地址</div><div class="v">${esc(profile.addresses)}</div></div><p class="footnote">${esc(profile.verification)}</p></details>
-      <a class="primary install-button" href="${esc(profile.file)}">⬇️ Safari 下载描述文件</a>
-    </article>`;
+
+  function renderProfiles() {
+    const target = $('profileGroups');
+    if (!target || !Array.isArray(window.HAIGE_PROFILE_GROUPS)) return;
+    target.innerHTML = window.HAIGE_PROFILE_GROUPS.map(group =>
+      '<section class="profile-group"><h2 class="profile-group-title">' + esc(group.title) + '</h2><p class="profile-group-sub">' + esc(group.subtitle) + '</p><div class="profile-grid">' +
+      group.profiles.map(profile => profileCard(profile, !!group.archived)).join('') + '</div></section>'
+    ).join('');
   }
 
-  $('recommendedProfile').innerHTML = recommended ? `<div class="section-label">🏠 东莞日常首选</div>${profileCard(recommended)}` : '';
-  $('profileGroups').innerHTML = groups.map(group => `<section class="profile-group"><div class="group-heading"><h2>${esc(group.icon)} ${esc(group.title)}</h2><p>${esc(group.subtitle)}</p></div>${group.items.map(profileCard).join('')}</section>`).join('');
-
-  function switchView(view, updateHash = true) {
-    const install = view === 'install';
+  function activate(name, updateHash) {
+    const install = name === 'install';
     $('detectView').classList.toggle('hidden', install);
     $('profilesView').classList.toggle('hidden', !install);
     $('detectTab').classList.toggle('active', !install);
     $('profilesTab').classList.toggle('active', install);
     $('detectTab').setAttribute('aria-selected', String(!install));
     $('profilesTab').setAttribute('aria-selected', String(install));
-    if (updateHash) history.replaceState(null, '', install ? '#install' : '#detect');
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    document.title = install ? 'DoH 安装 · 海哥 DNS 工具箱' : '网络检测 · 海哥 DNS 工具箱';
+    if (updateHash) {
+      try { history.replaceState(null, '', install ? '#install' : '#detect'); } catch (_) { /* file:// 或受限 WebView 下忽略 */ }
+    }
   }
-  $('detectTab').addEventListener('click', () => switchView('detect'));
-  $('profilesTab').addEventListener('click', () => switchView('install'));
-  document.querySelectorAll('.install-jump').forEach(button => button.addEventListener('click', () => switchView('install')));
-  window.addEventListener('hashchange', () => switchView(location.hash === '#install' ? 'install' : 'detect', false));
-  switchView(location.hash === '#install' ? 'install' : 'detect', false);
+
+  renderProfiles();
+  $('detectTab').addEventListener('click', () => activate('detect', true));
+  $('profilesTab').addEventListener('click', () => activate('install', true));
+  window.addEventListener('hashchange', () => activate(location.hash === '#install' ? 'install' : 'detect', false));
+  activate(location.hash === '#install' ? 'install' : 'detect', false);
 })();
