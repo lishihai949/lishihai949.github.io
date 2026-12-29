@@ -1,0 +1,43 @@
+name: Bootstrap Apple PWA source
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/bootstrap.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Check whether source bootstrap is needed
+        id: inputs
+        run: |
+          if [ -f app.js ]; then
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download and verify complete public source bundle
+        if: steps.inputs.outputs.needed == 'true'
+        run: |
+          curl -fL --retry 3 --retry-delay 2 'https://aka.doubaocdn.com/s/0Mppf8MVkf' -o /tmp/haige-apple-source.zip
+          echo 'ff745e4fe64473772683e9faa1d589e84fbecb65ca38bdd7087cb5a636ddecbf  /tmp/haige-apple-source.zip' | sha256sum -c -
+          python3 -m zipfile -e /tmp/haige-apple-source.zip .
+
+      - name: Commit complete Apple PWA project
+        if: steps.inputs.outputs.needed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Publish Haige Network Check for Apple"
+          git push origin main
