@@ -1,100 +1,168 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f5f7">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
-<meta name="description" content="海哥网络检测：快速/深度检查 DNS 泄露、IPv4、IPv6、IP 风险和网络质量，支持真实网速测试与动态时速表。">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="海哥网络检测">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/favicon.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="canonical" href="https://lishihai66.cc.cd/">
-<link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="apple.css">
-<title>海哥网络检测 · Apple</title>
-<script src="app.js" defer></script>
-<script src="speed.js" defer></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="海哥 DNS">
+  <meta name="description" content="海哥 DNS 工具箱：网络检测、DNS 泄露检查、网速测试与 Apple DoH 双栈描述文件安装。">
+  <link rel="canonical" href="https://hai6.cc.cd/">
+  <link rel="icon" type="image/png" href="icons/favicon.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <title>海哥 DNS 工具箱</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="apple.css">
+  <link rel="stylesheet" href="hub.css">
 </head>
 <body>
-<div class="app">
-<header class="hero">
-  <div><h1>网络检测 🛰️</h1><p>不用选 DNS，全自动检测。</p></div>
-  <div class="theme-note">🌗 跟随系统</div>
-</header>
+  <main class="app">
+    <header class="hero">
+      <div>
+        <div class="eyebrow">HAIGE · NETWORK LAB</div>
+        <h1>DNS 工具箱 🛰️</h1>
+        <p>网络检测与 Apple 加密 DNS，一页完成。</p>
+      </div>
+      <span class="theme-note">🌗跟随系统</span>
+    </header>
 
-<section class="verdict unknown" id="verdict" aria-live="polite">
-  <div class="verdict-emoji" id="overallEmoji">🛰️</div>
-  <div class="verdict-copy"><div class="eyebrow">DNS 泄露检测</div><h2 id="overallTitle">一键自动检测</h2><p id="overallSub">自动识别当前 DNS，不需要任何设置。</p></div>
-  <div class="status-mark" id="overallMark">?</div>
-  <div class="scan-row scan-actions"><button class="primary" id="scanButton">⚡ 快速检测</button><button class="secondary" id="deepScanButton">🔬 深度检测</button></div><p class="scan-hint">快速＝核心项目 · 深度＝全面排查</p>
-  <div class="progress hidden" id="progress"><div class="progress-line"><span class="spinner"></span><span id="progressText">准备检测…</span></div><div class="track"></div></div>
-</section>
+    <nav class="view-switch" aria-label="主要功能">
+      <button class="view-tab active" id="detectTab" type="button" aria-controls="detectView" aria-selected="true">🛰️ 网络检测</button>
+      <button class="view-tab" id="profilesTab" type="button" aria-controls="profilesView" aria-selected="false">🍎 DoH 安装</button>
+    </nav>
 
-<section class="summary-grid" id="summary" aria-label="检测结果摘要">
-  <div class="summary-card unknown" id="dnsCard"><div class="status-mark" id="dnsMark">?</div><div class="summary-label">🧭 DNS 泄露</div><div class="summary-value" id="dnsValue">等待检测</div><div class="summary-sub" id="dnsSub">自动识别当前 DNS</div></div>
-  <div class="summary-card unknown" id="encryptionCard"><div class="status-mark" id="encryptionMark">?</div><div class="summary-label">🔐 DNS 加密</div><div class="summary-value" id="encryptionValue">等待检测</div><div class="summary-sub" id="encryptionSub">检测实际加密状态</div></div>
-  <div class="summary-card unknown" id="ipv4Card"><div class="status-mark" id="ipv4Mark">?</div><div class="summary-label">🌐 IPv4 地址</div><div class="summary-value ip" id="ipv4Value">等待检测</div><div class="summary-sub" id="ipv4Sub">当前网络公网地址</div></div>
-  <div class="summary-card unknown" id="ipv6Card"><div class="status-mark" id="ipv6Mark">?</div><div class="summary-label">🌐 IPv6 地址</div><div class="summary-value ip" id="ipv6Value">等待检测</div><div class="summary-sub" id="ipv6Sub">当前网络公网地址</div></div>
-  <div class="summary-card unknown" id="riskCard"><div class="status-mark" id="riskMark">?</div><div class="summary-label">🛡️ IP 风险</div><div class="summary-value" id="riskValue">等待检测</div><div class="summary-sub" id="riskSub">第三方风险参考</div></div>
-  <div class="summary-card unknown" id="qualityCard"><div class="status-mark" id="qualityMark">?</div><div class="summary-label">⚡ 网络质量</div><div class="summary-value" id="qualityValue">等待检测</div><div class="summary-sub" id="qualitySub">HTTPS 延迟与成功率</div></div>
-</section>
-<p class="legend">😊 绿色＝本次未见异常　😞 红色＝发现问题　❔ 灰色＝无法确认<br>结果只代表本次检测，不代表永久或绝对安全。</p>
+    <section id="detectView" aria-label="网络检测">
+      <section class="card verdict unknown hidden" id="verdict" aria-live="polite">
+        <div class="verdict-emoji" id="overallEmoji">❔</div>
+        <div class="verdict-copy">
+          <div class="eyebrow">DNS 泄露检测</div>
+          <h2 id="overallTitle">等待检测</h2>
+          <p id="overallSub">结果自动识别，无需选择预期 DNS</p>
+        </div>
+        <div class="status-mark" id="overallMark">?</div>
+        <div class="scan-row">
+          <div class="scan-actions">
+            <button class="primary" id="scanButtonTop" type="button">⚡ 快速检测</button>
+            <button class="secondary" id="deepScanButtonTop" type="button">🔬 深度检测</button>
+          </div>
+        </div>
+      </section>
 
-<main id="results" class="hidden">
-<details class="card">
-  <summary>🔬 查看检测详情</summary>
-  <div class="details-body">
-    <div class="section-title">🌐 当前网络地址</div><div id="publicIps"></div>
-    <div id="ipQualityCard"><div class="section-title">🛡️ IP 质量与风险</div><div id="ipQuality"></div></div>
-    <div class="section-title">🧭 当前 DNS 与出口</div><div id="dnsLeak"></div><div id="systemNetwork"></div>
-    <div id="dohCard"><div class="section-title">⚡ DoH 节点与解析比对</div><div id="dohComparison"></div><div id="dohResults"></div></div>
-    <div class="section-title">📶 HTTPS 网络质量</div><div id="httpsQuality"></div>
-    <details><summary>🧾 查看 JSON 原始数据</summary><pre id="rawReport"></pre></details>
-  </div>
-</details>
-<section class="card">
-  <div class="actions"><button class="secondary" id="copyButton">📋 复制结果</button><button class="secondary" id="shareButton">📤 分享</button><button class="secondary" id="downloadButton">💾 JSON</button></div>
-  <p class="footnote">报告包含公网 IP、DNS 出口和粗略地区，分享前请确认。</p>
-</section>
-</main>
+      <section class="card scan-row" id="startCard">
+        <div class="scan-actions">
+          <button class="primary" id="scanButton" type="button">⚡ 快速检测</button>
+          <button class="secondary" id="deepScanButton" type="button">🔬 深度检测</button>
+        </div>
+        <p class="scan-hint">快速＝核心项目 · 深度＝全面排查</p>
+      </section>
+      <div class="progress hidden" id="progress" role="status">
+        <div class="progress-line"><div class="spinner"></div><span id="progressText">准备检测…</span></div>
+        <div class="track"></div>
+      </div>
 
-<section class="card speed-card" id="speedCard">
-  <div class="speed-head"><div><div class="eyebrow">🚀 网速检测</div><h2>当前网络测速</h2></div><span class="speed-state" id="speedState">按需测速</span></div>
-  <div class="gauge-wrap">
-    <svg class="speed-gauge" viewBox="0 0 220 145" role="img" aria-label="网速仪表盘">
-      <defs><linearGradient id="speedGradient" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#30d158"/><stop offset="0.55" stop-color="#0a84ff"/><stop offset="1" stop-color="#ff453a"/></linearGradient></defs>
-      <path class="gauge-track" d="M25 110 A85 85 0 0 1 195 110" pathLength="100"/>
-      <path class="gauge-arc" id="speedArc" d="M25 110 A85 85 0 0 1 195 110" pathLength="100" stroke-dasharray="0 100"/>
-      <g class="gauge-needle" id="speedNeedle"><line x1="110" y1="110" x2="110" y2="43"/><circle cx="110" cy="110" r="7"/></g>
-      <text class="gauge-tick" x="22" y="137">0</text><text class="gauge-tick" id="speedMax" x="185" y="137">100</text>
-    </svg>
-    <div class="gauge-reading"><div><strong id="speedValue">0</strong><span> Mbps</span></div><small id="speedStage">准备就绪</small></div>
-  </div>
-  <div class="speed-metrics"><div><span>⬇️ 下载</span><strong id="downloadSpeed">—</strong><small>Mbps</small></div><div><span>⬆️ 上传</span><strong id="uploadSpeed">—</strong><small>Mbps</small></div><div><span>📍 延迟</span><strong id="speedLatency">—</strong><small>ms</small></div></div>
-  <button class="primary speed-button" id="speedButton">🚀 开始测速</button>
-  <p class="footnote" id="speedNote">约使用 21 MB 流量（下载 20 MB＋上传 1 MB）。结果为当前设备到测速节点的估算值，可能受 Wi-Fi、VPN 和后台任务影响。</p>
-</section>
+      <section class="summary-grid hidden" id="results">
+        <article class="summary-card unknown" id="dnsCard"><div class="summary-label">🔎 DNS 泄露</div><div class="summary-value" id="dnsValue">—</div><div class="summary-sub" id="dnsSub">—</div><span class="status-mark" id="dnsMark">?</span></article>
+        <article class="summary-card unknown" id="encryptionCard"><div class="summary-label">🔐 DNS 加密</div><div class="summary-value" id="encryptionValue">—</div><div class="summary-sub" id="encryptionSub">—</div><span class="status-mark" id="encryptionMark">?</span></article>
+        <article class="summary-card unknown" id="ipv4Card"><div class="summary-label">🌐 IPv4 地址</div><div class="summary-value ip" id="ipv4Value">—</div><div class="summary-sub" id="ipv4Sub">—</div><span class="status-mark" id="ipv4Mark">?</span></article>
+        <article class="summary-card unknown" id="ipv6Card"><div class="summary-label">🌐 IPv6 地址</div><div class="summary-value ip" id="ipv6Value">—</div><div class="summary-sub" id="ipv6Sub">—</div><span class="status-mark" id="ipv6Mark">?</span></article>
+        <article class="summary-card unknown" id="riskCard"><div class="summary-label">🛡️ IP 风险</div><div class="summary-value" id="riskValue">—</div><div class="summary-sub" id="riskSub">—</div><span class="status-mark" id="riskMark">?</span></article>
+        <article class="summary-card unknown" id="qualityCard"><div class="summary-label">⚡ 网络质量</div><div class="summary-value" id="qualityValue">—</div><div class="summary-sub" id="qualitySub">—</div><span class="status-mark" id="qualityMark">?</span></article>
+      </section>
+      <p class="legend">😊 绿色＝本次未见异常　😞 红色＝发现问题　❔ 灰色＝无法确认<br>结果只代表本次检测，不代表永久或绝对安全。</p>
 
-<details class="card" id="advancedCard">
-  <summary>⚙️ 高级功能（一般用不到）</summary>
-  <div class="details-body">
-    <details class="key-box"><summary>🔐 可选：增强 IP 风险字段</summary><p class="footnote">没有 Key 也能基础检测。Key 只留在当前页面内存，刷新即清空，不会进入报告。</p><input id="apiKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="粘贴 ipapi.is Key（可选）"></details>
-    <details id="queryDetails"><summary>🔎 查询指定域名 A / AAAA</summary><div class="query-row"><input id="domain" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="例如 example.com"><select id="queryType"><option value="1">A</option><option value="28">AAAA</option></select><button class="secondary" id="queryButton">查询</button></div><div id="queryResult"></div></details>
-  </div>
-</details>
+      <div class="actions hidden" id="reportActions">
+        <button class="secondary" id="copyButton" type="button">📋 复制报告</button>
+        <button class="secondary" id="shareButton" type="button">📤 分享</button>
+        <button class="secondary" id="downloadButton" type="button">💾 JSON</button>
+      </div>
 
-<details class="card">
-  <summary>🍎 添加到主屏幕</summary>
-  <div class="details-body"><ol class="install-steps"><li>用 Safari 打开本页。</li><li>点击分享按钮 <strong>□↑</strong>。</li><li>选择「添加到主屏幕」。</li></ol><p class="footnote" id="pwaState">无需 IPA、签名或描述文件。离线只能打开界面，检测必须联网。</p></div>
-</details>
+      <details class="card" id="advancedCard">
+        <summary>📄 查看检测详情</summary>
+        <div class="details-body">
+          <h3 class="section-title">🌐 公网出口</h3><div id="publicIps"><p class="footnote">尚未检测</p></div>
+          <section class="hidden" id="ipQualityCard"><h3 class="section-title">🛡️ IP 归属与风险</h3><div id="ipQuality"></div></section>
+          <h3 class="section-title">🔎 DNS 出口与泄露判断</h3><div id="dnsLeak"><p class="footnote">自动识别实际 DNS 出口；公网 IP 可见不等于 DNS 泄露。</p></div>
+          <section class="hidden" id="dohCard"><h3 class="section-title">🔬 五个 DoH 节点对照</h3><div id="dohComparison"></div><div id="dohResults"></div></section>
+          <h3 class="section-title">📶 网络质量</h3><div id="httpsQuality"><p class="footnote">测量 HTTPS + DoH 应用层往返，不冒充 ICMP Ping。</p></div>
+          <h3 class="section-title">⚙️ 系统与权限边界</h3><div id="systemNetwork"><p class="footnote">网页不可读取系统 DNS 或 Private DNS 状态，也不会将未知项写成正常。</p></div>
+          <details id="queryDetails"><summary>🔎 域名 A / AAAA 查询</summary>
+            <div class="query-row"><input id="domain" value="example.com" inputmode="url" autocomplete="off" aria-label="查询域名"><select id="queryType" aria-label="记录类型"><option value="1">A</option><option value="28">AAAA</option></select><button class="secondary" id="queryButton" type="button">查询</button></div>
+            <div id="queryResult"></div>
+          </details>
+          <details><summary>📄 原始 JSON 报告</summary><pre id="rawReport">尚未生成</pre></details>
+          <details class="key-box"><summary>🔑 可选：ipapi.is API Key</summary><input id="apiKey" type="password" autocomplete="off" placeholder="留空则查询匿名字段" aria-label="ipapi.is API Key"><p class="footnote">仅用于完善 IP 风险字段，直接请求 ipapi.is；不保存、不进入报告或分享内容。</p></details>
+        </div>
+      </details>
 
-<footer class="footer">海哥 · Network Lab ⚙️　<a href="https://github.com/lishihai949/haige-network-check-apple" target="_blank" rel="noopener noreferrer">源码与说明</a></footer>
-</div>
-<div class="toast" id="toast"></div>
+      <section class="card speed-card" id="speedCard">
+        <div class="speed-head"><div><div class="eyebrow">NETWORK THROUGHPUT</div><h2>🚀 网速检测</h2></div><span class="speed-state" id="speedState">按需测速</span></div>
+        <div class="gauge-wrap">
+          <svg class="speed-gauge" viewBox="0 0 220 132" role="img" aria-label="下载速度仪表盘">
+            <defs><linearGradient id="speedGradient" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#30d158"/><stop offset="55%" stop-color="#0a84ff"/><stop offset="100%" stop-color="#bf5af2"/></linearGradient></defs>
+            <path class="gauge-track" d="M 20 110 A 90 90 0 0 1 200 110" pathLength="100"/>
+            <path class="gauge-arc" id="speedArc" d="M 20 110 A 90 90 0 0 1 200 110" pathLength="100" stroke-dasharray="0 100"/>
+            <g class="gauge-tick"><text x="18" y="126">0</text><text x="110" y="13">500</text><text x="202" y="126">1000</text></g>
+            <g class="gauge-needle" id="speedNeedle"><line x1="110" y1="110" x2="110" y2="43"/><circle cx="110" cy="110" r="7"/></g>
+          </svg>
+          <div class="gauge-reading"><strong id="speedValue">0</strong> <span>Mbps</span><small id="speedPhase">点一下，测当前网络</small></div>
+        </div>
+        <div class="speed-metrics">
+          <div><span>⬇️ 下载</span><strong id="downloadSpeed">—</strong><small>Mbps</small></div>
+          <div><span>⬆️ 上传</span><strong id="uploadSpeed">—</strong><small>Mbps</small></div>
+          <div><span>⚡ HTTPS</span><strong id="speedLatency">—</strong><small>中位延迟 · ms</small></div>
+        </div>
+        <button class="primary speed-button" id="speedButton" type="button">🚀 开始测速</button>
+        <p class="footnote">一次完整测速约下载 20 MB、上传 1 MB。Cloudflare 只作测速端点，不代表 DNS 出口。</p>
+        <details><summary>📈 测速方法与原始记录</summary><pre id="speedRaw">尚未测速</pre></details>
+      </section>
+
+      <section class="card"><div class="card-head"><span class="icon">🍎</span><div><h3>添加到主屏幕</h3><div class="card-sub">像 App 一样全屏打开；也可直接安装 DoH</div></div></div>
+        <ol class="install-steps"><li>用 Safari 打开本页面，点底部分享。</li><li>选择「添加到主屏幕」，再点「添加」。</li><li>从主屏幕启动，外壳支持离线缓存；检测仍需联网。</li></ol>
+        <p class="footnote" id="pwaState">当前为浏览器模式。第三方接口失败时会如实显示，不伪造结果。</p>
+        <button class="secondary install-jump" type="button">🍎 查看 DoH 描述文件</button>
+      </section>
+    </section>
+
+    <section id="profilesView" class="hidden" aria-label="Apple DoH 描述文件安装">
+      <section class="card install-intro">
+        <span class="install-kicker">APPLE · ENCRYPTED DNS</span>
+        <h2>苹果 DoH 安装中心</h2>
+        <p>9 份配置都放在本站，走 HTTPS 下载。国内主用、境外线路、旧版归档分开排列，安装与回滚说明不用另找。</p>
+        <div class="facts"><span>🔐 HTTPS 加密</span><span>🌐 IPv4 / IPv6</span><span>↩️ 可随时移除</span></div>
+      </section>
+
+      <section class="card install-guide">
+        <div class="card-head"><span class="icon">📲</span><div><h3>Safari 四步安装</h3><div class="card-sub">下载 ≠ 已安装，必须到系统设置确认</div></div></div>
+        <ol class="install-steps">
+          <li><strong>Safari 下载：</strong>点下方「Safari 下载」，出现提示时选「允许」。不要直接预览 XML。</li>
+          <li><strong>8 分钟内安装：</strong>打开「设置 → 已下载描述文件」；没有该入口就到「通用 → VPN 与设备管理」。</li>
+          <li><strong>确认安装：</strong>点「安装」并输入锁屏密码。提示「未签名」只表示文件未做开发者签名，DoH 本身仍走 HTTPS。</li>
+          <li><strong>只留一个：</strong>切换线路时，先移除旧 DNS 描述文件，再安装新的；装完回「网络检测」验证。</li>
+        </ol>
+        <div class="notice warn">⚠️ 严格版禁止回退，节点不可达时可能暂时没网。首选「阿里 · 均衡回退」；追求严格加密再选严格版。</div>
+        <a class="source-link" href="https://support.apple.com/zh-cn/102400" target="_blank" rel="noopener noreferrer">Apple 官方安装说明 ↗</a>
+      </section>
+
+      <div id="recommendedProfile"></div>
+      <div id="profileGroups"></div>
+
+      <section class="card rollback-card">
+        <div class="card-head"><span class="icon">🆘</span><div><h3>装完没网？10 秒回滚</h3><div class="card-sub">不依赖当前 DNS 是否能联网</div></div></div>
+        <p>设置 → 通用 → VPN 与设备管理 → 当前 DNS 描述文件 → 移除描述文件。移除后系统恢复自动 DNS。</p>
+        <p class="footnote">每个卡片都写清回退策略与验证边界。境外节点和历史归档不等于已在你的东莞线路上实测可用。</p>
+        <a class="source-link" href="docs/DOH-PROFILES.md" target="_blank" rel="noopener">查看完整端点与验证记录 ↗</a>
+      </section>
+    </section>
+
+    <footer class="footer">海哥 · Network Lab ⚙️　<a href="https://github.com/lishihai949/lishihai949.github.io" target="_blank" rel="noopener noreferrer">GitHub 源码</a> · <a href="https://github.com/lishihai949/haige-network-check-apple" target="_blank" rel="noopener noreferrer">原检测项目</a></footer>
+  </main>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="app.js"></script>
+  <script src="speed.js"></script>
+  <script src="profiles.js"></script>
+  <script src="hub.js"></script>
 </body>
 </html>

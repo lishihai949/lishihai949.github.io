@@ -1,8 +1,9 @@
-const CACHE = 'haige-apple-network-v1.1.0';
+const CACHE = 'haige-dns-hub-v1.0.0';
 const SHELL = [
-  './', './index.html', './styles.css', './apple.css', './app.js', './speed.js',
-  './manifest.webmanifest', './icons/favicon.png', './icons/icon-192.png',
-  './icons/icon-512.png', './icons/apple-touch-icon.png'
+  './', './index.html', './styles.css', './apple.css', './hub.css',
+  './app.js', './speed.js', './profiles.js', './hub.js', './manifest.webmanifest',
+  './icons/favicon.png', './icons/icon-192.png', './icons/icon-512.png',
+  './icons/apple-touch-icon.png'
 ];
 
 self.addEventListener('install', event => {
@@ -22,6 +23,7 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.endsWith('.mobileconfig')) return;
 
   if (request.mode === 'navigate') {
     event.respondWith(
