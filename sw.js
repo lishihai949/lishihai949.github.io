@@ -1,6 +1,6 @@
-const CACHE = 'haige-apple-network-v1.0.0';
+const CACHE = 'haige-apple-network-v1.1.0';
 const SHELL = [
-  './', './index.html', './styles.css', './apple.css', './app.js',
+  './', './index.html', './styles.css', './apple.css', './app.js', './speed.js',
   './manifest.webmanifest', './icons/favicon.png', './icons/icon-192.png',
   './icons/icon-512.png', './icons/apple-touch-icon.png'
 ];
@@ -37,12 +37,12 @@ self.addEventListener('fetch', event => {
   }
 
   event.respondWith(
-    caches.match(request).then(cached => cached || fetch(request).then(response => {
+    fetch(request).then(response => {
       if (response.ok) {
         const copy = response.clone();
         caches.open(CACHE).then(cache => cache.put(request, copy));
       }
       return response;
-    }))
+    }).catch(() => caches.match(request))
   );
 });

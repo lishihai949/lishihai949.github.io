@@ -1,7 +1,7 @@
 {
   "name": "海哥网络检测 · Apple",
   "short_name": "网络检测",
-  "description": "公网 IP、IP 风险、DNS 出口、DoH 与 HTTPS 网络质量检测。",
+  "description": "快速/深度 DNS 与网络检测，支持公网 IP、IP 风险、DoH、HTTPS 质量和真实网速测试。",
   "lang": "zh-CN",
   "start_url": "./",
   "scope": "./",

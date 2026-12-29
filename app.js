@@ -16,8 +16,9 @@
     return value === null || value === undefined || value === '' ? fallback : String(value);
   }
   function joinParts(parts) { return parts.filter(v => v !== null && v !== undefined && v !== '').join(' · ') || '—'; }
-  function noticeClass(status) { return status === 'good' ? 'good' : status === 'warn' ? 'warn' : status === 'unknown' ? 'unknown' : ''; }
-  function statusEmoji(status) { return status === 'good' ? '✅' : status === 'warn' ? '⚠️' : status === 'unknown' ? '❔' : 'ℹ️'; }
+  function noticeClass(status) { return ['good', 'bad', 'warn', 'unknown'].includes(status) ? status : 'unknown'; }
+  function statusEmoji(status) { return status === 'good' ? '😊' : status === 'bad' ? '😞' : status === 'warn' ? '⚠️' : '❔'; }
+  function statusMark(status) { return status === 'good' ? '✓' : status === 'bad' ? '×' : status === 'warn' ? '!' : '?'; }
   function flag(value, empty = '未读取') { return value === true ? '是' : value === false ? '否' : empty; }
   function networkType(value) {
     const map = { hosting: '机房 / 托管', isp: '运营商网络', business: '企业网络', education: '教育网络', government: '政府网络', inactive: '未活跃网络' };
@@ -33,7 +34,9 @@
   }
   function setScanning(active) {
     $('scanButton').disabled = active;
-    $('scanButton').textContent = active ? '检测中… 🛰️' : '开始检测 ✨';
+    $('deepScanButton').disabled = active;
+    $('scanButton').textContent = active ? '⏳ 检测中' : '⚡ 快速检测';
+    $('deepScanButton').textContent = active ? '⏳ 请稍候' : '🔬 深度检测';
     $('progress').classList.toggle('hidden', !active);
   }
   function progress(message) { $('progressText').textContent = message; }
@@ -171,43 +174,60 @@
     }
   }
 
-  function matchesExpected(expected, geo) {
-    if (expected === 'alidns') return /alibaba|aliyun|阿里/i.test(geo);
-    if (expected === 'dnspod') return /dnspod|tencent|腾讯/i.test(geo);
-    if (expected === 'cloudflare') return /cloudflare/i.test(geo);
-    if (expected === 'google') return /google/i.test(geo);
-    if (expected === 'adguard') return /adguard/i.test(geo);
-    return false;
+  function providerFromGeo(geo) {
+    const value = String(geo || '');
+    if (/alibaba|aliyun|阿里/i.test(value)) return { key: 'alidns', label: '阿里 DNS' };
+    if (/dnspod|tencent|腾讯/i.test(value)) return { key: 'dnspod', label: '腾讯 DNSPod' };
+    if (/cloudflare/i.test(value)) return { key: 'cloudflare', label: 'Cloudflare' };
+    if (/google/i.test(value)) return { key: 'google', label: 'Google DNS' };
+    if (/adguard/i.test(value)) return { key: 'adguard', label: 'AdGuard DNS' };
+    if (/quad9/i.test(value)) return { key: 'quad9', label: 'Quad9' };
+    if (/opendns|cisco umbrella/i.test(value)) return { key: 'opendns', label: 'OpenDNS' };
+    if (/china telecom|中国电信/i.test(value)) return { key: 'telecom', label: '中国电信 DNS' };
+    if (/china unicom|中国联通/i.test(value)) return { key: 'unicom', label: '中国联通 DNS' };
+    if (/china mobile|中国移动/i.test(value)) return { key: 'mobile', label: '中国移动 DNS' };
+    return { key: '', label: '' };
   }
 
-  function assessDns(expected, resolvers) {
-    if (expected === 'auto') {
-      return { expected, status: 'info', message: '未指定预期 DNS。请核对实际出口是否属于你的网络、VPN 或加密 DNS；运营商或路由器 DNS 本身不等于泄露。' };
-    }
-    if (!resolvers.length) return { expected, status: 'unknown', message: '没有取得 DNS 出口，无法判断是否泄露' };
-    let matches = 0, mismatches = 0, unknown = 0;
-    resolvers.forEach(resolver => {
-      const geo = String(resolver.geo || '').toLowerCase();
-      if (matchesExpected(expected, geo)) matches++;
-      else if (!geo || geo.includes('internet network information center') || geo.includes('cnnic')) unknown++;
-      else mismatches++;
+  function genericGeo(geo) {
+    const value = String(geo || '').trim();
+    return !value || /internet network information center|cnnic/i.test(value);
+  }
+
+  function assessDns(resolvers) {
+    if (!resolvers.length) return { status: 'unknown', title: '暂时无法判断', provider: '未识别', message: '没有取得 DNS 出口，无法判断是否泄露' };
+    const identities = new Map();
+    let recognized = 0;
+    resolvers.forEach((resolver, index) => {
+      const provider = providerFromGeo(resolver.geo);
+      const geo = String(resolver.geo || '').trim();
+      const key = provider.key || (!genericGeo(geo) ? 'geo:' + geo.toLowerCase() : 'ip:' + resolver.ip);
+      const label = provider.label || (!genericGeo(geo) ? geo : '未识别 DNS');
+      if (provider.key) recognized++;
+      if (!identities.has(key)) identities.set(key, label);
     });
-    if (matches === resolvers.length) return { expected, status: 'good', message: '本次 DNS 出口归属均与预期服务商一致；这不等于证明所有应用永不分流' };
-    if (matches > 0) return { expected, status: 'warn', message: 'DNS 出口归属不完全一致，可能存在回退、负载均衡或部分解析走其他通道' };
-    if (unknown > 0 && mismatches === 0) return { expected, status: 'unknown', message: 'DNS 出口归属信息过于笼统，无法确认服务商，不作泄露断言' };
-    return { expected, status: 'warn', message: 'DNS 出口归属与预期不一致，可能未生效、回退或走了其他解析通道；需结合配置复核' };
+    const providers = Array.from(new Set(identities.values()));
+    const provider = providers.join(' / ');
+    if (identities.size === 1) {
+      return { status: 'good', title: '未发现 DNS 泄露迹象', provider, message: '本次多次检测的 DNS 出口一致；不代表证明所有应用永不分流' };
+    }
+    if (recognized > 0) {
+      return { status: 'bad', title: '疑似 DNS 泄露', provider, message: '发现多个不同的 DNS 出口，可能存在分流、回退或泄露；负载均衡也可能造成类似结果' };
+    }
+    return { status: 'unknown', title: '发现多个 DNS 出口', provider, message: '出口归属无法完整识别，不能直接判断是否泄露' };
   }
 
-  async function detectDnsResolvers(expected) {
-    const samples = await Promise.all([1, 2, 3].map(queryEdnsResolver));
+  async function detectDnsResolvers(deep) {
+    const sampleCount = deep ? 6 : 2;
+    const samples = await Promise.all(Array.from({ length: sampleCount }, (_, index) => queryEdnsResolver(index + 1)));
     const seen = new Map();
     samples.filter(sample => sample.ok).forEach(sample => seen.set(sample.ip, sample.geo || ''));
     const resolvers = Array.from(seen, ([ip, geo]) => ({ ip, geo }));
     return {
       samples,
       resolvers,
-      assessment: assessDns(expected, resolvers),
-      method: '随机子域 HTTPS 重定向由系统实际解析，EDNS 服务返回其所见递归 DNS 出口；3 次样本用于观察出口漂移'
+      assessment: assessDns(resolvers),
+      method: '随机子域 HTTPS 重定向由系统实际解析，EDNS 服务返回其所见递归 DNS 出口；' + sampleCount + ' 次样本用于观察出口漂移'
     };
   }
 
@@ -274,10 +294,10 @@
     return { results, comparison };
   }
 
-  async function measureHttpsQuality() {
+  async function measureHttpsQuality(sampleCount) {
     const attempts = [];
     const successful = [];
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < sampleCount; i++) {
       const started = performance.now();
       try {
         const data = await requestJson('https://dns.alidns.com/resolve?name=example.com&type=1&_=' + performance.now());
@@ -288,15 +308,15 @@
       } catch (error) {
         attempts.push({ ok: false, error: errorText(error) });
       }
-      if (i < 4) await new Promise(resolve => setTimeout(resolve, 150));
+      if (i < sampleCount - 1) await new Promise(resolve => setTimeout(resolve, 150));
     }
     const out = {
       attempts, target: '阿里 DoH / example.com A', successCount: successful.length,
-      totalCount: 5, lossPercent: (5 - successful.length) * 20
+      totalCount: sampleCount, lossPercent: round1((sampleCount - successful.length) * 100 / sampleCount)
     };
     if (!successful.length) {
       out.status = 'unknown';
-      out.message = '5 次 HTTPS 请求均未成功，无法计算延迟与抖动';
+      out.message = sampleCount + ' 次 HTTPS 请求均未成功，无法计算延迟与抖动';
       return out;
     }
     let jitter = 0;
@@ -330,56 +350,101 @@
     };
   }
 
-  async function runScan() {
-    if (scanning) return;
+  async function runScan(mode) {
+    if (scanning || (window.HaigeSpeedUI && window.HaigeSpeedUI.isRunning())) return;
+    const deep = mode === 'deep';
     scanning = true;
     setScanning(true);
-    const expected = $('expected').value;
     const apiKey = $('apiKey').value.trim();
     const report = {
-      schemaVersion: 1, appVersion: '1.0.0-apple', generatedAtMs: Date.now(),
-      expectedDns: expected, system: systemInfo()
+      schemaVersion: 2, appVersion: '1.1.0-apple', generatedAtMs: Date.now(),
+      scanMode: deep ? 'deep' : 'quick', scanModeLabel: deep ? '深度检测' : '快速检测',
+      system: systemInfo()
     };
     try {
       progress('检测公网 IPv4 / IPv6 出口…');
       report.publicIps = await detectPublicIps();
-      progress('查询 IP 归属、网络类型与风险字段…');
-      report.ipQuality = await lookupPublicIps(report.publicIps, apiKey);
-      progress('通过随机子域进行 3 次 DNS 出口检测…');
-      report.dnsLeak = await detectDnsResolvers(expected);
-      progress('测速并比对 5 个公共 DoH 节点…');
-      report.doh = await runDohChecks();
-      progress('进行 5 次 HTTPS 请求，计算延迟与抖动…');
-      report.httpsQuality = await measureHttpsQuality();
+      if (deep) {
+        progress('查询 IP 归属、网络类型与风险字段…');
+        report.ipQuality = await lookupPublicIps(report.publicIps, apiKey);
+      } else {
+        report.ipQuality = { skipped: true, reason: '快速检测不查询第三方 IP 风险；需要全面排查时请使用深度检测' };
+      }
+      progress('通过随机子域进行 ' + (deep ? 6 : 2) + ' 次 DNS 出口检测…');
+      report.dnsLeak = await detectDnsResolvers(deep);
+      if (deep) {
+        progress('测速并比对 5 个公共 DoH 节点…');
+        report.doh = await runDohChecks();
+      }
+      progress('进行 ' + (deep ? 5 : 2) + ' 次 HTTPS 请求，计算基础网络质量…');
+      report.httpsQuality = await measureHttpsQuality(deep ? 5 : 2);
+      report.coverage = deep ? 'DNS 出口、公网 IP、DNS 加密状态、IP 风险、5 个 DoH 节点、5 次 HTTPS 测量' : 'DNS 出口、公网 IP、DNS 加密状态、2 次 HTTPS 测量；未检测第三方 IP 风险和 DoH 节点';
       report.ok = true;
     } catch (error) {
       report.ok = false;
       report.fatalError = errorText(error);
     }
-    lastReport = report;
-    render(report);
-    setScanning(false);
-    scanning = false;
+    try {
+      lastReport = report;
+      render(report);
+    } finally {
+      setScanning(false);
+      scanning = false;
+    }
+  }
+
+  function setSummary(name, status, value, sub) {
+    $(name + 'Card').className = 'summary-card ' + status;
+    $(name + 'Mark').textContent = statusMark(status);
+    $(name + 'Value').textContent = value;
+    $(name + 'Sub').textContent = sub;
+  }
+
+  function updateRiskSummary(groups) {
+    if (groups && groups.skipped) return setSummary('risk', 'unknown', '未检测', '深度检测可全面排查');
+    const items = Object.values(groups || {}).filter(item => item && item.ip);
+    if (!items.length) return setSummary('risk', 'unknown', '无法确认', '没有取得 IP 风险数据');
+    let full = false, proxy = false, abuse = false, high = false, medium = false;
+    items.forEach(item => {
+      const ia = item.ipapi || {};
+      full = full || ia.full === true;
+      proxy = proxy || ia.isVpn === true || ia.isProxy === true || ia.isTor === true;
+      abuse = abuse || ia.isAbuser === true;
+      const score = String(ia.abuserScore || '');
+      high = high || /high|critical/i.test(score);
+      medium = medium || /medium|moderate/i.test(score);
+    });
+    if (abuse || high) return setSummary('risk', 'bad', '发现风险标记', '第三方记录，需结合来源复核');
+    if (medium) return setSummary('risk', 'warn', '风险需留意', '第三方返回中等等级参考');
+    if (proxy) return setSummary('risk', 'warn', '代理 / VPN 标记', '不等于恶意或设备有问题');
+    if (full) return setSummary('risk', 'good', '未见风险标记', '以本次第三方返回为准');
+    return setSummary('risk', 'unknown', '基础参考', '完整风险字段需可选 Key');
   }
 
   function render(report) {
-    $('empty').classList.add('hidden');
     $('results').classList.remove('hidden');
     const pub = report.publicIps || {};
     const dns = report.dnsLeak || {};
+    const assessment = dns.assessment || {};
     const quality = report.httpsQuality || {};
-    $('mIp').textContent = text(pub.ipv4, '未取得');
-    $('mNetwork').textContent = report.system?.online === false ? '浏览器报告离线' : 'Apple Web / PWA';
-    const risks = [];
-    Object.values(report.ipQuality || {}).forEach(item => {
-      if (item && item.ip && item.ipapi?.abuserScore !== null && item.ipapi?.abuserScore !== undefined) risks.push(item.ipapi.abuserScore);
-    });
-    $('mRisk').textContent = risks.length ? risks.join(' / ') : '未返回';
-    const resolvers = arr(dns.resolvers);
-    $('mDns').textContent = resolvers.length ? resolvers.length + ' 个出口' : '未取得';
-    $('mDnsSub').textContent = dns.assessment?.message || '等待检测';
-    $('mLatency').textContent = quality.medianMs !== undefined ? quality.medianMs + ' ms' : '—';
-    $('mJitter').textContent = quality.jitterMs !== undefined ? '抖动 ' + quality.jitterMs + ' ms' : '未取得';
+    const status = report.fatalError ? 'bad' : (assessment.status || 'unknown');
+    const deep = report.scanMode === 'deep';
+    $('verdict').className = 'verdict ' + status;
+    $('ipQualityCard').classList.toggle('hidden', !deep);
+    $('dohCard').classList.toggle('hidden', !deep);
+    $('overallEmoji').textContent = report.fatalError ? '😞' : statusEmoji(status);
+    $('overallMark').textContent = statusMark(status);
+    $('overallTitle').textContent = report.fatalError ? '检测未完成' : text(assessment.title, '暂时无法判断');
+    $('overallSub').textContent = report.fatalError || ((deep ? '🔬 深度检测' : '⚡ 快速检测') + ' · ' + (assessment.provider && assessment.provider !== '未识别' ? '当前 DNS：' + assessment.provider + ' · ' : '') + text(assessment.message, '没有取得 DNS 判断'));
+    const dnsValue = status === 'good' ? '未发现' : status === 'bad' ? '疑似泄露' : status === 'warn' ? '需留意' : '无法确认';
+    setSummary('dns', status, dnsValue, '当前：' + text(assessment.provider, '未识别'));
+    setSummary('encryption', 'unknown', '无法确认', '网页不能读取系统 DNS 加密状态');
+    setSummary('ipv4', pub.ipv4 ? 'good' : 'unknown', pub.ipv4 || '未检测到', pub.ipv4 ? '公网可见（正常），不等于泄露' : '可能未启用或查询失败');
+    setSummary('ipv6', pub.ipv6 ? 'good' : 'unknown', pub.ipv6 || '未检测到', pub.ipv6 ? '公网可见（正常），不等于泄露' : '可能未启用或查询失败');
+    updateRiskSummary(report.ipQuality || {});
+    const success = Number(quality.successCount || 0), total = Number(quality.totalCount || 5);
+    const qualityStatus = success === total && total > 0 ? 'good' : success === 0 ? 'bad' : 'warn';
+    setSummary('quality', qualityStatus, quality.medianMs !== undefined ? quality.medianMs + ' ms' : '未取得', success + ' / ' + total + ' 次成功');
     renderPublic(pub, report.fatalError);
     renderIpQuality(report.ipQuality || {});
     renderDns(dns, report.system || {});
@@ -419,11 +484,12 @@
   function renderDns(dns, system) {
     const assessment = dns.assessment || {};
     const resolvers = arr(dns.resolvers);
-    let html = '<div class="notice ' + noticeClass(assessment.status) + '">' + statusEmoji(assessment.status) + ' ' + esc(assessment.message || '未生成 DNS 判断') + '</div>';
-    html += resolvers.length ? resolvers.map(item => '<div class="resolver"><div><div class="ip">🧭 ' + esc(item.ip) + '</div><div class="geo">' + esc(item.geo) + '</div></div><span class="pill blue">EDNS</span></div>').join('') : '<div class="notice unknown">❔ 未取得 EDNS 解析出口</div>';
-    html += '<details><summary>🎲 查看 3 次随机子域样本</summary><pre>' + esc(JSON.stringify(arr(dns.samples), null, 2)) + '</pre><p class="footnote">' + esc(dns.method) + '</p></details>';
+    let html = '<div class="notice ' + noticeClass(assessment.status) + '">' + statusEmoji(assessment.status) + ' <strong>' + esc(assessment.title || 'DNS 检测') + '</strong><br>' + esc(assessment.message || '未生成 DNS 判断') + '</div>';
+    html += '<div class="kv"><div class="k">自动识别 DNS</div><div class="v">' + esc(assessment.provider || '未识别') + '</div></div>';
+    html += resolvers.length ? resolvers.map(item => '<div class="resolver"><div><div class="ip-name">🧭 ' + esc(item.ip) + '</div><div class="geo">' + esc(item.geo) + '</div></div><span class="pill blue">实际出口</span></div>').join('') : '<div class="notice unknown">❔ 未取得 DNS 出口</div>';
+    html += '<details><summary>🎲 查看 ' + arr(dns.samples).length + ' 次检测样本与依据</summary><pre>' + esc(JSON.stringify(arr(dns.samples), null, 2)) + '</pre><p class="footnote">' + esc(dns.method) + '</p></details>';
     $('dnsLeak').innerHTML = html;
-    $('systemNetwork').innerHTML = '<div class="kv"><div class="k">浏览器在线状态</div><div class="v">' + esc(system.online === true ? '在线': system.online === false ? '离线' : '未知') + '</div><div class="k">网络信息 API</div><div class="v">' + esc(system.effectiveType ? joinParts([system.effectiveType, system.downlinkMbps + ' Mbps', system.rttMs + ' ms']) : '当前浏览器未提供') + '</div><div class="k">系统 DNS</div><div class="v">网页不可读取</div><div class="k">VPN Transport</div><div class="v">网页不可检测</div><div class="k">Private DNS</div><div class="v">网页不可读取</div></div>';
+    $('systemNetwork').innerHTML = '<div class="kv"><div class="k">系统 DNS 加密</div><div class="v">网页无法确认，不会按 DNS 服务商猜测加密状态</div><div class="k">本页连接</div><div class="v">' + esc(location.protocol === 'https:' ? 'HTTPS 已加密' : '本地测试模式') + '</div><div class="k">浏览器在线状态</div><div class="v">' + esc(system.online === true ? '在线': system.online === false ? '离线' : '未知') + '</div><div class="k">系统 DNS / VPN</div><div class="v">Safari 不开放读取</div></div>';
   }
 
   function renderDoh(doh) {
@@ -434,7 +500,7 @@
   }
 
   function renderQuality(quality) {
-    $('httpsQuality').innerHTML = '<div class="stats"><div class="stat"><div class="num">' + esc(quality.medianMs) + '<small> ms</small></div><div class="cap">中位延迟</div></div><div class="stat"><div class="num">' + esc(quality.jitterMs) + '<small> ms</small></div><div class="cap">相邻请求抖动</div></div><div class="stat"><div class="num">' + esc(quality.successCount) + ' / ' + esc(quality.totalCount) + '</div><div class="cap">成功请求</div></div><div class="stat"><div class="num">' + esc(quality.lossPercent) + '<small> %</small></div><div class="cap">请求失败率</div></div></div><p class="footnote">' + esc(quality.message) + ' 目标：' + esc(quality.target) + '</p><details><summary>📈 查看 5 次测量样本</summary><pre>' + esc(JSON.stringify(arr(quality.attempts), null, 2)) + '</pre></details>';
+    $('httpsQuality').innerHTML = '<div class="stats"><div class="stat"><div class="num">' + esc(quality.medianMs) + '<small> ms</small></div><div class="cap">中位延迟</div></div><div class="stat"><div class="num">' + esc(quality.jitterMs) + '<small> ms</small></div><div class="cap">相邻请求抖动</div></div><div class="stat"><div class="num">' + esc(quality.successCount) + ' / ' + esc(quality.totalCount) + '</div><div class="cap">成功请求</div></div><div class="stat"><div class="num">' + esc(quality.lossPercent) + '<small> %</small></div><div class="cap">请求失败率</div></div></div><p class="footnote">' + esc(quality.message) + ' 目标：' + esc(quality.target) + '</p><details><summary>📈 查看 ' + text(quality.totalCount, '0') + ' 次测量样本</summary><pre>' + esc(JSON.stringify(arr(quality.attempts), null, 2)) + '</pre></details>';
   }
 
   function reportText() {
@@ -442,19 +508,26 @@
     const report = lastReport;
     const pub = report.publicIps || {};
     const dns = report.dnsLeak || {};
+    const assessment = dns.assessment || {};
     const quality = report.httpsQuality || {};
-    const lines = ['🛰️ 海哥网络检测报告（Apple Web / PWA）', new Date(report.generatedAtMs).toLocaleString(), '', '公网 IPv4：' + text(pub.ipv4, '未取得'), '公网 IPv6：' + text(pub.ipv6, '未取得')];
+    const lines = [
+      '🛰️ 海哥网络检测报告（Apple）', new Date(report.generatedAtMs).toLocaleString(),
+      '检测模式：' + (report.scanMode === 'deep' ? '🔬 深度检测（全面排查）' : '⚡ 快速检测（核心项目）'),
+      '检测范围：' + text(report.coverage, '未记录'), '',
+      statusEmoji(assessment.status) + ' DNS：' + text(assessment.title, '无法判断'),
+      '当前 DNS：' + text(assessment.provider, '未识别'),
+      'DNS 加密：无法确认（网页权限限制）',
+      'IPv4：' + text(pub.ipv4, '未检测到'),
+      'IPv6：' + text(pub.ipv6, '未检测到')
+    ];
     Object.values(report.ipQuality || {}).forEach(item => {
       if (!item || !item.ip) return;
       const ia = item.ipapi || {}, iw = item.ipwhois || {};
-      lines.push('', 'IP：' + item.ip, '网络类型：' + networkType(iw.networkType), 'ASN：' + text(ia.asn || iw.asn), '组织：' + text(iw.isp || ia.company), 'VPN：' + flag(ia.isVpn) + '；Proxy：' + flag(ia.isProxy) + '；Tor：' + flag(ia.isTor), 'abuser_score：' + text(ia.abuserScore, '未返回'));
+      lines.push('', 'IP：' + item.ip, '网络类型：' + networkType(iw.networkType), '组织：' + text(iw.isp || ia.company), 'abuser_score：' + text(ia.abuserScore, '未返回'));
     });
     lines.push('', 'DNS 出口：');
     arr(dns.resolvers).forEach(item => lines.push('- ' + item.ip + ' | ' + text(item.geo)));
-    if (dns.assessment) lines.push('DNS 判断：' + dns.assessment.message);
-    lines.push('', 'DoH 节点：');
-    arr(report.doh?.results).forEach(item => lines.push('- ' + item.name + '：' + (item.ok ? item.elapsedMs + ' ms，Status ' + item.status : '失败 ' + item.error)));
-    lines.push('', 'HTTPS 中位延迟：' + text(quality.medianMs, '未取得') + ' ms', '抖动：' + text(quality.jitterMs, '未取得') + ' ms', '成功率：' + text(quality.successCount, '0') + ' / ' + text(quality.totalCount, '5'), '', '说明：IP 纯净度没有统一绝对标准；DNS/解析差异不自动等于泄露或劫持。Apple 网页不可读取系统 DNS、Private DNS 或 VPN Transport。');
+    lines.push('', 'HTTPS 中位延迟：' + text(quality.medianMs, '未取得') + ' ms', '成功率：' + text(quality.successCount, '0') + ' / ' + text(quality.totalCount, '5'), '', '说明：绿色仅表示本次未见异常；公网 IP 可见不等于泄露，DNS 出口差异也可能是负载均衡。');
     return lines.join('\n');
   }
 
@@ -523,7 +596,8 @@
     }
   }
 
-  $('scanButton').addEventListener('click', runScan);
+  $('scanButton').addEventListener('click', () => runScan('quick'));
+  $('deepScanButton').addEventListener('click', () => runScan('deep'));
   $('copyButton').addEventListener('click', copyReport);
   $('shareButton').addEventListener('click', shareReport);
   $('downloadButton').addEventListener('click', downloadReport);

@@ -1,80 +1,77 @@
 # 海哥网络检测 · Apple 🛰️🍎
 
-面向 iPhone / iPad 的网页与 PWA 网络检测工具。无需 IPA、签名、描述文件或自有服务器，用 Safari 打开即可检测，也可以「添加到主屏幕」作为独立 App 外壳运行。
+面向 iPhone/iPad 的网页与 PWA 网络检测工具。无需 IPA、签名或描述文件，用 Safari 打开即可检测，也可「添加到主屏幕」。结果置顶、自动识别 DNS、跟随系统深浅色。
 
-安卓原生版位于：[haige-network-check-android](https://github.com/lishihai949/haige-network-check-android)。
+安卓原生版：[haige-network-check-android](https://github.com/lishihai949/haige-network-check-android)。
 
 ## 打开与安装 📲
 
-- 自定义域名：**https://lishihai66.cc.cd/**
+- 在线地址：**https://lishihai66.cc.cd/**
 - 推荐浏览器：Safari
-- 添加到主屏幕：Safari「分享」→「添加到主屏幕」
-- 网络：检测时必须联网；离线缓存只用于打开界面，不用于伪造检测结果
+- 主屏幕安装：Safari「分享」→「添加到主屏幕」
+- 检测必须联网；离线缓存只打开界面，不伪造新结果
 
 ![Apple 版界面预览](docs/app-preview.png)
 
-> 截图来自模拟接口的 UI 自动化测试，IP 使用文档保留地址，不是真实检测结果。
+![Apple 版测速仪表盘](docs/speed-preview.png)
 
-## 检测功能 🔍
+> 截图来自模拟接口的 UI 自动化测试，IP 使用文档保留地址，不是用户真实检测结果。
 
-| 模块 | Apple 网页 / PWA 实际能力 |
+## 三种使用方式 ⚡
+
+| 入口 | 实际范围 |
 |---|---|
-| 🌐 公网 IP | 分别检测 IPv4、IPv6，带备用接口和错误原因 |
-| 🛡️ IP 质量 | ipwho.is 的 ASN、组织与 `connection.type`；ipapi.is 的公司、ASN、PTR、Bogon 和粗略归属 |
-| 🔐 可选风险增强 | 用户临时输入 ipapi.is Key 后，读取 VPN、Proxy、Tor、机房、Abuser 与 `abuser_score` |
-| 🧭 DNS 出口 | 3 次 EDNS 随机子域检测，显示递归 DNS 出口与归属，按预期服务商做一致性提示 |
-| ⚡ DoH | 阿里、DNSPod、360、Cloudflare、Google 的 HTTPS 延迟、DNS Status 与 A 记录 |
-| 🧬 解析异常 | 多节点比对；识别 NXDOMAIN、私网/保留地址，CDN 差异不直接判为劫持 |
-| 📶 网络质量 | 5 次 HTTPS + DoH 请求，计算中位延迟、平均延迟、相邻抖动、成功率与失败率 |
-| 🔎 域名查询 | 通过阿里 DoH 查询 A / AAAA |
-| 📤 报告 | 复制、Apple 系统分享、JSON 下载和原始字段查看 |
+| ⚡ 快速检测 | 2 次 EDNS DNS 出口样本、公网 IPv4/IPv6、网页可见的加密状态边界、2 次 HTTPS 质量测量 |
+| 🔬 深度检测 | 6 次 EDNS 样本、公网 IP、ipapi.is/ipwho.is 风险与归属、5 个 DoH 节点、5 次 HTTPS 质量测量 |
+| 🚀 网速检测 | 3 次小请求延迟、真实 20 MB 下载和 1 MB 上传，显示 Mbps 与动态时速表 |
+
+快速模式未检查的项目明确写“未检测”。测速约消耗 21 MB，只在主动点击后运行，与其他检测互斥。
+
+## 结果与功能 😊
+
+- 绿色笑脸/对勾：本次未见异常；红色：明确异常；灰色：无法确认或未检测。
+- 自动识别当前 DNS，不再要求选择“预期 DNS”。
+- 首屏展示 DNS 泄露、DNS 加密、IPv4、IPv6、IP 风险与网络质量。
+- 原始 JSON、DoH 节点和接口字段默认折叠。
+- 深度模式支持可选 ipapi.is Key 增强 VPN、Proxy、Tor、机房、Abuser 等字段。
+- 手动 A/AAAA 查询、复制、Apple 系统分享与 JSON 下载。
 
 ## Apple 网页边界 ⚠️
 
-网页无法读取系统 DNS、Private DNS、VPN Transport，也不能任意发送 UDP。因此苹果版不会伪造这些项目，也不提供虚假的 UDP whoami 结果。需要系统级通道信息时，请使用安卓原生版；原生 iOS App 则需要另行进行 Xcode 工程构建与签名。
+网页不能读取系统 DNS、Private DNS 或 VPN Transport，也不能任意发送 UDP。因此 **DNS 加密卡固定为“无法确认”**，不会根据服务商名称猜测已经加密；苹果版也不提供虚假的 UDP whoami 结果。
 
-部分公共接口可能不允许浏览器跨域读取。Fetch 失败通常无法进一步区分网络不可达、CORS 限制或内容拦截，页面会保留这个不确定性，不直接声称节点宕机。
+部分公共接口可能限制浏览器跨域读取。Fetch 失败无法可靠区分网络不可达、CORS 或内容拦截，页面保留不确定性。测速直接连接 `speed.cloudflare.com`，不经过公共 CORS 中转站。
 
-## 为什么没有默认 proxycheck 风险分？
+## 测速说明 🚀
 
-proxycheck.io 的浏览器端 CORS 查询需要按其官方流程配置公钥和允许的站点来源。苹果版不经过来源不明的公共 CORS 中转站，也不伪造风险分。默认使用可直接跨域读取的 ipwho.is 与 ipapi.is 匿名字段；需要完整风险字段时，可临时使用自己的 ipapi.is Key。
+下载按实际接收字节和完整耗时计算，上传按真实 POST 计算，延迟取小请求样本中位数。指针动画只呈现实测值，不生成速度。结果是当前设备到 Cloudflare 节点的单次估算，受 Wi‑Fi、VPN、后台任务和节点调度影响，不等于运营商签约带宽。
 
-## Key 安全 🔐
+## Key 与隐私 🔐
 
-- Key 只存在当前页面内存，刷新后清空。
-- 不写入 localStorage、Cookie、Service Worker 缓存或检测报告。
-- Key 仅通过 HTTPS 放在 ipapi.is 官方查询参数中。
+- Key 只存在当前页面内存，刷新即清空。
+- 不写入 localStorage、Cookie、Service Worker 缓存或报告。
 - 页面无第三方脚本、广告或分析 SDK。
+- 公网 IP、DNS 查询和测速由对应第三方处理；报告只在主动复制、分享或下载时离开页面。
+
+详见 [PRIVACY.md](PRIVACY.md) 与 [检测依据](docs/DETECTION-METHODS.md)。
 
 ## 文件结构
 
-- `index.html`：Apple 风格界面与功能分组
-- `app.js`：检测、交叉判断、报告与分享逻辑
-- `styles.css` / `apple.css`：圆角卡片、深色主题、emoji 与响应式布局
-- `manifest.webmanifest`：PWA 元数据
-- `sw.js`：仅缓存同源应用外壳，不代理检测请求
-- `icons/`：主屏幕与 PWA 图标
-- `tests/ui-smoke.cjs`：模拟接口的端到端界面测试
-
-## 隐私
-
-公网 IP 与 DNS 查询需要由对应第三方服务处理。没有自有后端，报告只有用户主动复制、分享或下载时才离开页面。详见 [PRIVACY.md](PRIVACY.md) 与 [检测依据](docs/DETECTION-METHODS.md)。
+- `index.html`：结果摘要、快速/深度入口与测速仪表盘
+- `app.js`：DNS/IP 检测、自动判断、报告与分享
+- `speed.js`：浏览器真实下载/上传/延迟测量和指针动画
+- `styles.css` / `apple.css`：Apple 风格、系统深浅色与响应式布局
+- `manifest.webmanifest`、`sw.js`、`icons/`：PWA 外壳
+- `tests/ui-smoke.cjs`：模拟接口的完整 UI 测试
+- `tests/speed-live.cjs`：真实网络测速验证，运行约消耗 21 MB
 
 ## 本地运行与测试 🛠️
 
-这是纯静态项目，可用任意静态 HTTP 服务器运行：
-
 ```bash
 python3 -m http.server 8080
-```
-
-然后访问 `http://localhost:8080`。Service Worker 在 localhost 或 HTTPS 下可用。
-
-UI 测试需要 Node.js、Playwright 和 Chromium：
-
-```bash
 node tests/ui-smoke.cjs
-CHROMIUM_PATH=/path/to/chromium node tests/ui-smoke.cjs
+# 谨慎：下面是真实流量测试
+node tests/speed-live.cjs
 ```
 
-测试覆盖完整风险字段、DNS 一致性、5 个 DoH 节点、复制、系统分享、JSON 下载、域名查询、Key 不进入报告，以及 320/390/768 像素布局。
+v1.1.0 已验证快速/深度分离、DNS 绿色/红色/灰色判断、测速成功与失败、动态指针、系统深浅色和 320/390/768 像素布局；云主机真实浏览器下载/上传链路也已跑通。云环境测试不代替用户 iPhone Safari 真机验收。

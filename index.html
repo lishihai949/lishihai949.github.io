@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#000000">
-<meta name="description" content="海哥网络检测 Apple 网页/PWA 版：公网 IP、IP 风险、DNS 出口、DoH、解析异常与 HTTPS 网络质量检测。">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f5f7">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+<meta name="description" content="海哥网络检测：快速/深度检查 DNS 泄露、IPv4、IPv6、IP 风险和网络质量，支持真实网速测试与动态时速表。">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="海哥网络检测">
@@ -17,81 +18,82 @@
 <link rel="stylesheet" href="apple.css">
 <title>海哥网络检测 · Apple</title>
 <script src="app.js" defer></script>
+<script src="speed.js" defer></script>
 </head>
 <body>
 <div class="app">
 <header class="hero">
-  <div class="eyebrow">HAIGE NETWORK LAB · APPLE ⚡</div>
-  <h1>网络检测 🛰️</h1>
-  <p>iPhone / iPad 网页与 PWA 版，把网络一次看明白。</p>
+  <div><h1>网络检测 🛰️</h1><p>不用选 DNS，全自动检测。</p></div>
+  <div class="theme-note">🌗 跟随系统</div>
 </header>
 
-<details class="card install-card">
-  <summary>🍎 添加到主屏幕，像 App 一样打开</summary>
-  <ol class="install-steps"><li>用 Safari 打开本页。</li><li>点击底部分享按钮 <strong>□↑</strong>。</li><li>选择「添加到主屏幕」并确认。</li></ol>
-  <p class="footnote" id="pwaState">无需 IPA、签名或描述文件。离线只能打开界面，检测必须联网。</p>
-</details>
-
-<section class="card control">
-  <div class="card-head"><div class="icon">🧭</div><div><h2>深度检测</h2><div class="card-sub">浏览器直连 · 多源交叉 · 数据透明</div></div></div>
-  <div class="control-row">
-    <div class="select-wrap"><label for="expected">预期 DNS 服务商</label><select id="expected">
-      <option value="auto">自动观察，不预设</option><option value="alidns">阿里 DNS</option><option value="dnspod">腾讯 DNSPod</option><option value="cloudflare">Cloudflare</option><option value="google">Google</option><option value="adguard">AdGuard</option>
-    </select></div>
-    <button class="primary" id="scanButton">开始检测 ✨</button>
-  </div>
-  <details class="key-box"><summary>🔐 可选：启用 ipapi.is 完整风险字段</summary><p class="footnote">没有 Key 也能基础检测。Key 仅保存在当前页面内存，刷新即清空；不会写入报告或本地存储。</p><input id="apiKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="粘贴 ipapi.is Key（可选）"><p class="footnote">用于读取 is_vpn / is_proxy / is_tor / is_datacenter / is_abuser 与 abuser_score。申请与字段以 <a href="https://ipapi.is/developers.html" target="_blank" rel="noopener noreferrer">ipapi.is 官方文档</a>为准。</p></details>
-  <p class="hint">通常需要 10–45 秒。请保持当前 Wi‑Fi / 蜂窝网络与 VPN 状态不变。</p>
+<section class="verdict unknown" id="verdict" aria-live="polite">
+  <div class="verdict-emoji" id="overallEmoji">🛰️</div>
+  <div class="verdict-copy"><div class="eyebrow">DNS 泄露检测</div><h2 id="overallTitle">一键自动检测</h2><p id="overallSub">自动识别当前 DNS，不需要任何设置。</p></div>
+  <div class="status-mark" id="overallMark">?</div>
+  <div class="scan-row scan-actions"><button class="primary" id="scanButton">⚡ 快速检测</button><button class="secondary" id="deepScanButton">🔬 深度检测</button></div><p class="scan-hint">快速＝核心项目 · 深度＝全面排查</p>
   <div class="progress hidden" id="progress"><div class="progress-line"><span class="spinner"></span><span id="progressText">准备检测…</span></div><div class="track"></div></div>
 </section>
 
-<section class="overview" id="overview">
-  <div class="metric"><div class="label">🌐 公网 IPv4</div><div class="value" id="mIp">—</div><div class="small" id="mNetwork">Apple Web / PWA</div></div>
-  <div class="metric"><div class="label">🛡️ IP 风险原始值</div><div class="value" id="mRisk">—</div><div class="small">ipapi.is 增强（可选）</div></div>
-  <div class="metric"><div class="label">🧭 DNS 出口</div><div class="value" id="mDns">—</div><div class="small" id="mDnsSub">等待检测</div></div>
-  <div class="metric"><div class="label">⚡ HTTPS 中位延迟</div><div class="value" id="mLatency">—</div><div class="small" id="mJitter">等待检测</div></div>
+<section class="summary-grid" id="summary" aria-label="检测结果摘要">
+  <div class="summary-card unknown" id="dnsCard"><div class="status-mark" id="dnsMark">?</div><div class="summary-label">🧭 DNS 泄露</div><div class="summary-value" id="dnsValue">等待检测</div><div class="summary-sub" id="dnsSub">自动识别当前 DNS</div></div>
+  <div class="summary-card unknown" id="encryptionCard"><div class="status-mark" id="encryptionMark">?</div><div class="summary-label">🔐 DNS 加密</div><div class="summary-value" id="encryptionValue">等待检测</div><div class="summary-sub" id="encryptionSub">检测实际加密状态</div></div>
+  <div class="summary-card unknown" id="ipv4Card"><div class="status-mark" id="ipv4Mark">?</div><div class="summary-label">🌐 IPv4 地址</div><div class="summary-value ip" id="ipv4Value">等待检测</div><div class="summary-sub" id="ipv4Sub">当前网络公网地址</div></div>
+  <div class="summary-card unknown" id="ipv6Card"><div class="status-mark" id="ipv6Mark">?</div><div class="summary-label">🌐 IPv6 地址</div><div class="summary-value ip" id="ipv6Value">等待检测</div><div class="summary-sub" id="ipv6Sub">当前网络公网地址</div></div>
+  <div class="summary-card unknown" id="riskCard"><div class="status-mark" id="riskMark">?</div><div class="summary-label">🛡️ IP 风险</div><div class="summary-value" id="riskValue">等待检测</div><div class="summary-sub" id="riskSub">第三方风险参考</div></div>
+  <div class="summary-card unknown" id="qualityCard"><div class="status-mark" id="qualityMark">?</div><div class="summary-label">⚡ 网络质量</div><div class="summary-value" id="qualityValue">等待检测</div><div class="summary-sub" id="qualitySub">HTTPS 延迟与成功率</div></div>
 </section>
-
-<section class="card empty" id="empty"><span class="big">🛰️</span>点一下「开始检测」，让网络现出原形。</section>
+<p class="legend">😊 绿色＝本次未见异常　😞 红色＝发现问题　❔ 灰色＝无法确认<br>结果只代表本次检测，不代表永久或绝对安全。</p>
 
 <main id="results" class="hidden">
-<section class="card section"><div class="card-head"><div class="icon">🌐</div><div><h2>出口 IP 与归属</h2><div class="card-sub">IPv4 / IPv6 分别检测，失败会明确标注</div></div></div><div id="publicIps"></div></section>
-
-<section class="card section">
-  <div class="card-head"><div class="icon">🛡️</div><div><h2>IP 质量与风险</h2><div class="card-sub">网络类型、ASN、Bogon 与可选完整风险字段</div></div></div>
-  <div class="notice">🫧「IP 纯净度」没有统一绝对标准。基础检测展示 ipwho.is 与 ipapi.is 匿名字段；只有主动提供 Key 时才读取完整风险标志。没有风险分时会显示「未返回」，不会补一个分数。</div>
-  <div id="ipQuality"></div>
-</section>
-
-<section class="card section">
-  <div class="card-head"><div class="icon">🧭</div><div><h2>DNS 泄露与 Apple 通道边界</h2><div class="card-sub">EDNS 随机子域 × 3，显示浏览器实际解析出口</div></div></div>
-  <div id="dnsLeak"></div><div id="systemNetwork"></div>
-  <details><summary>🔬 检测边界与 UDP 对照</summary><p class="footnote" id="udpWhoami">Safari / WKWebView 不允许网页任意发送 UDP，也不能读取系统 DNS、Private DNS 或 VPN Transport。苹果版因此不伪造 UDP whoami 结果；需要这类系统级数据时，请使用安卓原生版或另行开发原生 iOS App。</p></details>
-</section>
-
-<section class="card section"><div class="card-head"><div class="icon">⚡</div><div><h2>DoH 节点与解析比对</h2><div class="card-sub">阿里、DNSPod、360、Cloudflare、Google</div></div></div><div class="notice">🌐 浏览器同时受网络可达性与 CORS 跨域策略限制。Fetch 失败时，Safari 通常不能继续区分具体原因；本页会保留错误，不把「浏览器不可读」误报成「节点宕机」。</div><div id="dohComparison"></div><div id="dohResults"></div></section>
-
-<section class="card section"><div class="card-head"><div class="icon">📶</div><div><h2>HTTPS 网络质量</h2><div class="card-sub">5 次真实请求 · 延迟、抖动、成功率</div></div></div><div id="httpsQuality"></div></section>
-
-<section class="card section">
-  <div class="card-head"><div class="icon">📤</div><div><h2>检测报告</h2><div class="card-sub">复制、系统分享或下载 JSON</div></div></div>
-  <div class="actions"><button class="secondary" id="copyButton">📋 复制</button><button class="secondary" id="shareButton">📤 分享</button><button class="secondary" id="downloadButton">💾 JSON</button></div>
-  <p class="footnote">⚠️ 报告包含公网 IP、DNS 出口和粗略地区，分享给他人前请自行确认。API Key 不会写入报告。</p>
-  <details><summary>🧾 查看完整 JSON 原始报告</summary><pre id="rawReport"></pre></details>
+<details class="card">
+  <summary>🔬 查看检测详情</summary>
+  <div class="details-body">
+    <div class="section-title">🌐 当前网络地址</div><div id="publicIps"></div>
+    <div id="ipQualityCard"><div class="section-title">🛡️ IP 质量与风险</div><div id="ipQuality"></div></div>
+    <div class="section-title">🧭 当前 DNS 与出口</div><div id="dnsLeak"></div><div id="systemNetwork"></div>
+    <div id="dohCard"><div class="section-title">⚡ DoH 节点与解析比对</div><div id="dohComparison"></div><div id="dohResults"></div></div>
+    <div class="section-title">📶 HTTPS 网络质量</div><div id="httpsQuality"></div>
+    <details><summary>🧾 查看 JSON 原始数据</summary><pre id="rawReport"></pre></details>
+  </div>
+</details>
+<section class="card">
+  <div class="actions"><button class="secondary" id="copyButton">📋 复制结果</button><button class="secondary" id="shareButton">📤 分享</button><button class="secondary" id="downloadButton">💾 JSON</button></div>
+  <p class="footnote">报告包含公网 IP、DNS 出口和粗略地区，分享前请确认。</p>
 </section>
 </main>
 
-<section class="card section">
-  <div class="card-head"><div class="icon">🔎</div><div><h2>额外解析查询</h2><div class="card-sub">通过阿里 DoH 查询指定域名</div></div></div>
-  <div class="query-row"><input id="domain" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="例如 example.com"><select id="queryType" style="width:90px;flex:none"><option value="1">A</option><option value="28">AAAA</option></select><button class="secondary" id="queryButton">查询</button></div><div id="queryResult"></div>
+<section class="card speed-card" id="speedCard">
+  <div class="speed-head"><div><div class="eyebrow">🚀 网速检测</div><h2>当前网络测速</h2></div><span class="speed-state" id="speedState">按需测速</span></div>
+  <div class="gauge-wrap">
+    <svg class="speed-gauge" viewBox="0 0 220 145" role="img" aria-label="网速仪表盘">
+      <defs><linearGradient id="speedGradient" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#30d158"/><stop offset="0.55" stop-color="#0a84ff"/><stop offset="1" stop-color="#ff453a"/></linearGradient></defs>
+      <path class="gauge-track" d="M25 110 A85 85 0 0 1 195 110" pathLength="100"/>
+      <path class="gauge-arc" id="speedArc" d="M25 110 A85 85 0 0 1 195 110" pathLength="100" stroke-dasharray="0 100"/>
+      <g class="gauge-needle" id="speedNeedle"><line x1="110" y1="110" x2="110" y2="43"/><circle cx="110" cy="110" r="7"/></g>
+      <text class="gauge-tick" x="22" y="137">0</text><text class="gauge-tick" id="speedMax" x="185" y="137">100</text>
+    </svg>
+    <div class="gauge-reading"><div><strong id="speedValue">0</strong><span> Mbps</span></div><small id="speedStage">准备就绪</small></div>
+  </div>
+  <div class="speed-metrics"><div><span>⬇️ 下载</span><strong id="downloadSpeed">—</strong><small>Mbps</small></div><div><span>⬆️ 上传</span><strong id="uploadSpeed">—</strong><small>Mbps</small></div><div><span>📍 延迟</span><strong id="speedLatency">—</strong><small>ms</small></div></div>
+  <button class="primary speed-button" id="speedButton">🚀 开始测速</button>
+  <p class="footnote" id="speedNote">约使用 21 MB 流量（下载 20 MB＋上传 1 MB）。结果为当前设备到测速节点的估算值，可能受 Wi-Fi、VPN 和后台任务影响。</p>
 </section>
 
-<section class="card section">
-  <div class="card-head"><div class="icon">🍎</div><div><h2>读懂结果</h2><div class="card-sub">少点玄学，多点证据</div></div></div>
-  <div class="kv"><div class="k">DNS 不一致</div><div class="v">可能是回退、负载均衡或配置未生效，不自动等于泄露。</div><div class="k">解析答案不同</div><div class="v">CDN 与线路调度也会返回不同 IP；异常地址会单独提示。</div><div class="k">Apple 系统状态</div><div class="v">网页权限无法读取的项目会明确写「不可读取」，不会根据 UA 或 IP 猜测。</div><div class="k">风险原始值</div><div class="v">第三方数据库会更新，也可能误报；重要判断应结合多个来源与自身网络环境。</div></div>
-</section>
+<details class="card" id="advancedCard">
+  <summary>⚙️ 高级功能（一般用不到）</summary>
+  <div class="details-body">
+    <details class="key-box"><summary>🔐 可选：增强 IP 风险字段</summary><p class="footnote">没有 Key 也能基础检测。Key 只留在当前页面内存，刷新即清空，不会进入报告。</p><input id="apiKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="粘贴 ipapi.is Key（可选）"></details>
+    <details id="queryDetails"><summary>🔎 查询指定域名 A / AAAA</summary><div class="query-row"><input id="domain" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="例如 example.com"><select id="queryType"><option value="1">A</option><option value="28">AAAA</option></select><button class="secondary" id="queryButton">查询</button></div><div id="queryResult"></div></details>
+  </div>
+</details>
 
-<footer class="footer">海哥 · Network Lab ⚙️<br><a href="https://github.com/lishihai949/haige-network-check-apple" target="_blank" rel="noopener noreferrer">Apple 版源码与说明 · GitHub</a></footer>
+<details class="card">
+  <summary>🍎 添加到主屏幕</summary>
+  <div class="details-body"><ol class="install-steps"><li>用 Safari 打开本页。</li><li>点击分享按钮 <strong>□↑</strong>。</li><li>选择「添加到主屏幕」。</li></ol><p class="footnote" id="pwaState">无需 IPA、签名或描述文件。离线只能打开界面，检测必须联网。</p></div>
+</details>
+
+<footer class="footer">海哥 · Network Lab ⚙️　<a href="https://github.com/lishihai949/haige-network-check-apple" target="_blank" rel="noopener noreferrer">源码与说明</a></footer>
 </div>
 <div class="toast" id="toast"></div>
 </body>
